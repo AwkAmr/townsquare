@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
 export const TILE_SIZE = 16;
-export const MAP_WIDTH_TILES = 80;
-export const MAP_HEIGHT_TILES = 60;
+export const MAP_WIDTH_TILES = 52;
+export const MAP_HEIGHT_TILES = 38;
 
 export const BiomeIdSchema = z.enum([
   'plaza',
   'park',
   'studio',
   'cafe',
-  'waterfront',
   'arcade',
+  'waterfront',
 ]);
 export type BiomeId = z.infer<typeof BiomeIdSchema>;
 
@@ -55,7 +55,7 @@ export const MapInteractableSchema = z.object({
   biome: BiomeIdSchema,
   tileX: z.number().int().nonnegative(),
   tileY: z.number().int().nonnegative(),
-  radiusTiles: z.number().positive().default(2),
+  radiusTiles: z.number().positive().default(2.2),
 });
 export type MapInteractable = z.infer<typeof MapInteractableSchema>;
 
@@ -69,64 +69,75 @@ export const BiomeBookmarkSchema = z.object({
 });
 export type BiomeBookmark = z.infer<typeof BiomeBookmarkSchema>;
 
+export const AVATAR_ROSTER = [
+  { id: 'boy', label: 'Alex' },
+  { id: 'woman', label: 'Maya' },
+  { id: 'villager1', label: 'Sam' },
+  { id: 'villager2', label: 'Nora' },
+  { id: 'villager3', label: 'Leo' },
+  { id: 'villager4', label: 'Hana' },
+  { id: 'inspector', label: 'Devon' },
+  { id: 'noble', label: 'Clara' },
+] as const;
+
 export const BIOME_BOOKMARKS: BiomeBookmark[] = [
   {
     id: 'plaza',
-    name: 'Central Plaza',
-    spawnX: 40,
-    spawnY: 30,
+    name: 'Town Plaza',
+    spawnX: 25,
+    spawnY: 21,
     color: '#d97706',
-    tagline: 'Town square, fountain, and quick-warp directory',
+    tagline: 'Sunlit square, fountain, and notice board',
   },
   {
     id: 'park',
-    name: 'Botanical Park',
-    spawnX: 16,
-    spawnY: 14,
+    name: 'Sakura Park',
+    spawnX: 11,
+    spawnY: 13,
     color: '#16a34a',
-    tagline: 'Shaded trails, pond, and campfire circle',
+    tagline: 'Cherry blossoms, pond, and campfire grove',
   },
   {
     id: 'studio',
     name: 'Conference Hall',
-    spawnX: 60,
-    spawnY: 15,
+    spawnX: 41,
+    spawnY: 12,
     color: '#2563eb',
-    tagline: 'Main stage podium, whiteboard, and breakout rooms',
+    tagline: 'Speaker podium, sketch wall, and breakout rooms',
   },
   {
     id: 'cafe',
     name: 'Corner Cafe',
-    spawnX: 16,
-    spawnY: 44,
+    spawnX: 11,
+    spawnY: 29,
     color: '#b45309',
-    tagline: 'Cozy indoor booths and sunlit patio tables',
+    tagline: 'Warm timber booths, tea bar, and patio',
   },
   {
     id: 'arcade',
-    name: 'Arcade Pavilion',
-    spawnX: 48,
-    spawnY: 44,
+    name: 'Arcade Courtyard',
+    spawnX: 26,
+    spawnY: 31,
     color: '#9333ea',
-    tagline: 'Icebreaker game tables and casual lounge',
+    tagline: 'Outdoor game tables and lounge benches',
   },
   {
     id: 'waterfront',
     name: 'Waterfront Pier',
-    spawnX: 67,
-    spawnY: 48,
+    spawnX: 43,
+    spawnY: 31,
     color: '#0284c7',
-    tagline: 'Sandy beach, wooden boardwalk, and ocean dock',
+    tagline: 'Golden sand beach and ocean boardwalk deck',
   },
 ];
 
 export const MAP_ZONES: MapZone[] = [
   {
     id: 'zone-campfire',
-    name: 'Campfire Circle',
+    name: 'Campfire Grove',
     biome: 'park',
     kind: 'private',
-    bounds: { x: 11, y: 11, width: 10, height: 8 },
+    bounds: { x: 8, y: 8, width: 7, height: 6 },
     accentColor: '#f97316',
     description: 'Private audio circle around the park campfire',
   },
@@ -135,7 +146,7 @@ export const MAP_ZONES: MapZone[] = [
     name: 'Conference Stage Podium',
     biome: 'studio',
     kind: 'broadcast',
-    bounds: { x: 56, y: 6, width: 8, height: 4 },
+    bounds: { x: 38, y: 4, width: 7, height: 4 },
     accentColor: '#3b82f6',
     description: 'Broadcasts voice and video to everyone in the hall',
   },
@@ -144,25 +155,25 @@ export const MAP_ZONES: MapZone[] = [
     name: 'Breakout Room A',
     biome: 'studio',
     kind: 'private',
-    bounds: { x: 47, y: 16, width: 9, height: 7 },
+    bounds: { x: 34, y: 12, width: 6, height: 5 },
     accentColor: '#6366f1',
-    description: 'Sound-isolated glass meeting room',
+    description: 'Sound-isolated meeting nook',
   },
   {
     id: 'zone-breakout-b',
     name: 'Breakout Room B',
     biome: 'studio',
     kind: 'private',
-    bounds: { x: 64, y: 16, width: 9, height: 7 },
+    bounds: { x: 43, y: 12, width: 6, height: 5 },
     accentColor: '#6366f1',
-    description: 'Sound-isolated glass meeting room',
+    description: 'Sound-isolated meeting nook',
   },
   {
     id: 'zone-cafe-booth-1',
     name: 'Cafe Booth 1',
     biome: 'cafe',
     kind: 'private',
-    bounds: { x: 8, y: 39, width: 7, height: 6 },
+    bounds: { x: 4, y: 24, width: 6, height: 5 },
     accentColor: '#d97706',
     description: 'Cozy corner table for small syncs',
   },
@@ -171,7 +182,7 @@ export const MAP_ZONES: MapZone[] = [
     name: 'Cafe Booth 2',
     biome: 'cafe',
     kind: 'private',
-    bounds: { x: 18, y: 39, width: 7, height: 6 },
+    bounds: { x: 11, y: 24, width: 6, height: 5 },
     accentColor: '#d97706',
     description: 'Window booth for 2-4 people',
   },
@@ -180,7 +191,7 @@ export const MAP_ZONES: MapZone[] = [
     name: 'Pier End Deck',
     biome: 'waterfront',
     kind: 'private',
-    bounds: { x: 64, y: 50, width: 10, height: 6 },
+    bounds: { x: 40, y: 29, width: 8, height: 6 },
     accentColor: '#0ea5e9',
     description: 'Quiet oceanfront hangout deck',
   },
@@ -192,8 +203,8 @@ export const MAP_INTERACTABLES: MapInteractable[] = [
     label: 'Town Notice Board',
     kind: 'notice_board',
     biome: 'plaza',
-    tileX: 40,
-    tileY: 25,
+    tileX: 25,
+    tileY: 15,
     radiusTiles: 2.2,
   },
   {
@@ -201,26 +212,26 @@ export const MAP_INTERACTABLES: MapInteractable[] = [
     label: 'Campfire Trivia & Icebreakers',
     kind: 'minigame_trivia',
     biome: 'park',
-    tileX: 16,
-    tileY: 15,
-    radiusTiles: 2.5,
+    tileX: 11,
+    tileY: 11,
+    radiusTiles: 2.4,
   },
   {
     id: 'station-stage-podium',
     label: 'Speaker Podium',
     kind: 'podium',
     biome: 'studio',
-    tileX: 60,
-    tileY: 8,
-    radiusTiles: 2,
+    tileX: 41,
+    tileY: 6,
+    radiusTiles: 2.0,
   },
   {
     id: 'station-studio-whiteboard',
     label: 'Studio Whiteboard & Pictionary',
     kind: 'minigame_pictionary',
     biome: 'studio',
-    tileX: 60,
-    tileY: 12,
+    tileX: 41,
+    tileY: 9,
     radiusTiles: 2.2,
   },
   {
@@ -228,8 +239,8 @@ export const MAP_INTERACTABLES: MapInteractable[] = [
     label: 'Patio Connect 4 Table',
     kind: 'minigame_connect4',
     biome: 'cafe',
-    tileX: 28,
-    tileY: 45,
+    tileX: 19,
+    tileY: 30,
     radiusTiles: 2.2,
   },
   {
@@ -237,8 +248,8 @@ export const MAP_INTERACTABLES: MapInteractable[] = [
     label: 'Arcade Tic-Tac-Toe Table',
     kind: 'minigame_tictactoe',
     biome: 'arcade',
-    tileX: 46,
-    tileY: 44,
+    tileX: 25,
+    tileY: 30,
     radiusTiles: 2.2,
   },
   {
@@ -246,8 +257,8 @@ export const MAP_INTERACTABLES: MapInteractable[] = [
     label: 'Courtyard Sketch Board',
     kind: 'minigame_pictionary',
     biome: 'arcade',
-    tileX: 52,
-    tileY: 44,
+    tileX: 30,
+    tileY: 30,
     radiusTiles: 2.2,
   },
   {
@@ -255,8 +266,8 @@ export const MAP_INTERACTABLES: MapInteractable[] = [
     label: 'Boardwalk RPS Showdown',
     kind: 'minigame_rps',
     biome: 'waterfront',
-    tileX: 69,
-    tileY: 52,
+    tileX: 44,
+    tileY: 32,
     radiusTiles: 2.2,
   },
 ];
@@ -280,18 +291,16 @@ export function findZoneAtTile(tileX: number, tileY: number, zones: MapZone[] = 
 }
 
 export function getBiomeAtTile(tileX: number, tileY: number): BiomeId {
-  if (tileY < 24) {
-    return tileX < 40 ? 'park' : 'studio';
-  }
-  if (tileY < 37 && tileX >= 28 && tileX < 54) {
+  if (tileY < 19) {
+    if (tileX < 20) return 'park';
+    if (tileX >= 32) return 'studio';
     return 'plaza';
   }
-  if (tileX < 34) {
-    return 'cafe';
+  if (tileY < 25 && tileX >= 18 && tileX < 34) {
+    return 'plaza';
   }
-  if (tileX < 58) {
-    return 'arcade';
-  }
+  if (tileX < 21) return 'cafe';
+  if (tileX < 35) return 'arcade';
   return 'waterfront';
 }
 

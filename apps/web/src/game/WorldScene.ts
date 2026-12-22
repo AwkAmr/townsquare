@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {
+  AVATAR_ROSTER,
   MAP_HEIGHT_TILES,
   MAP_INTERACTABLES,
   MAP_WIDTH_TILES,
@@ -21,14 +22,33 @@ export interface WorldHudSnapshot {
   tileX: number;
   tileY: number;
   ghostWalk: boolean;
+  avatarId: string;
 }
 
 export interface WorldSceneCallbacks {
   onHudChange: (snapshot: WorldHudSnapshot) => void;
 }
 
-const AVATAR_COLS = 27;
+const TILESET_KEYS = [
+  'floor',
+  'water',
+  'nature',
+  'house',
+  'elements',
+  'floor_detail',
+  'interior_floor',
+  'interior_wall',
+] as const;
+
 const MOVE_SPEED_PX = 96; // 6 tiles/sec at 16px per tile
+
+// Ninja Adventure SpriteSheet layout: 4 columns (down=0, up=1, left=2, right=3), 4 walk rows (0..3)
+const DIR_COL: Record<Direction, number> = {
+  down: 0,
+  up: 1,
+  left: 2,
+  right: 3,
+};
 
 export class WorldScene extends Phaser.Scene {
   private callbacks: WorldSceneCallbacks;
@@ -44,6 +64,7 @@ export class WorldScene extends Phaser.Scene {
     ghost: Phaser.Input.Keyboard.Key;
   };
   private facing: Direction = 'down';
+  private avatarId: string = AVATAR_ROSTER[0].id;
   private ghostWalk = false;
   private lastHudKey = '';
   private zoneGraphics!: Phaser.GameObjects.Graphics;
@@ -56,51 +77,82 @@ export class WorldScene extends Phaser.Scene {
 
   preload() {
     this.load.tilemapTiledJSON('coastal-town', '/assets/maps/coastal-town.json');
-    this.load.image('roguelike_rpg', '/assets/tilesets/roguelike_rpg.png');
-    this.load.image('roguelike_indoors', '/assets/tilesets/roguelike_indoors.png');
-    this.load.spritesheet('avatars', '/assets/tilesets/rpg_urban_packed.png', {
-      frameWidth: TILE_SIZE,
-      frameHeight: TILE_SIZE,
-    });
+    for (const key of TILESET_KEYS) {
+      this.load.image(key, `/assets/tilesets/${key}.png`);
+    }
+    for (const avatar of AVATAR_ROSTER) {
+      this.load.spritesheet(`avatar-${avatar.id}`, `/assets/avatars/${avatar.id}.png`, {
+        frameWidth: TILE_SIZE,
+        frameHeight: TILE_SIZE,
+      });
+    }
   }
 
   create() {
     const map = this.make.tilemap({ key: 'coastal-town' });
-    const rpgTiles = map.addTilesetImage('roguelike_rpg', 'roguelike_rpg', TILE_SIZE, TILE_SIZE, 0, 1);
-    const indTiles = map.addTilesetImage('roguelike_indoors', 'roguelike_indoors', TILE_SIZE, TILE_SIZE, 0, 1);
-
-    if (!rpgTiles || !indTiles) {
-      throw new Error('Failed to bind tilesets for coastal-town map');
+    const tilesets: Phaser.Tilemaps.Tileset[] = [];
+    for (const key of TILESET_KEYS) {
+      const ts = map.addTilesetImage(key, key, TILE_SIZE, TILE_SIZE, 0, 0);
+      if (!ts) {
+        throw new Error(`Failed to bind tileset "${key}" for coastal-town map`);
+      }
+      tilesets.push(ts);
     }
 
-    const allTilesets = [rpgTiles, indTiles];
-    map.createLayer('ground', allTilesets, 0, 0)?.setDepth(0);
-    map.createLayer('decor', allTilesets, 0, 0)?.setDepth(2);
-    map.createLayer('walls', allTilesets, 0, 0)?.setDepth(5);
-    map.createLayer('furniture', allTilesets, 0, 0)?.setDepth(6);
-    map.createLayer('canopy', allTilesets, 0, 0)?.setDepth(20);
+    map.createLayer('ground', tilesets, 0, 0)?.setDepth(0);
+    map.createLayer('decor', tilesets, 0, 0)?.setDepth(2);
+    map.createLayer('walls', tilesets, 0, 0)?.setDepth(5);
+    map.createLayer('furniture', tilesets, 0, 0)?.setDepth(6);
+    map.createLayer('canopy', tilesets, 0, 0)?.setDepth(20);
 
-    this.collisionLayer = map.createLayer('collision', allTilesets, 0, 0);
+    this.collisionLayer = map.createLayer('collision', tilesets, 0, 0);
     this.collisionLayer?.setVisible(false);
 
     // Subtle zone boundary overlays
     this.zoneGraphics = this.add.graphics().setDepth(3);
     this.drawZoneOverlays(null);
 
-    // Subtle interactable markers
+    // Gentle glowing beacons above interactive stations
     for (const item of MAP_INTERACTABLES) {
       const cx = (item.tileX + 0.5) * TILE_SIZE;
-      const cy = (item.tileY + 0.5) * TILE_SIZE;
-      this.add.circle(cx, cy - 10, 2.5, 0xfef08a, 0.9).setDepth(18);
+      const cy = (item.tileY + 0.5) * TILE_SIZE - 10;
+      const dot = this.add.circle(cx, cy, 2.2, 0xfef08a, 0.9).setDepth(18);
+      this.tweens.add({
+        targets: dot,
+        y: cy - 2,
+        alpha: 0.45,
+        duration: 1100,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
     }
 
-    // Create 4-direction animations for avatar 0 (columns 23..26, rows 0..2 in rpg_urban_packed.png)
-    this.createAvatarAnims(0);
+    // Warm subtle campfire flicker in Sakura Park (tile 11, 11)
+    const fireGlow = this.add
+      .circle((11 + 0.5) * TILE_SIZE, (11 + 0.5) * TILE_SIZE, 16, 0xfb923c, 0.18)
+      .setDepth(4);
+    this.tweens.add({
+      targets: fireGlow,
+      scale: 1.18,
+      alpha: 0.28,
+      duration: 650,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
 
-    const startX = (40 + 0.5) * TILE_SIZE;
-    const startY = (32 + 0.5) * TILE_SIZE;
+    // Register 4-direction walk animations for all 8 avatars
+    for (const avatar of AVATAR_ROSTER) {
+      this.createAvatarAnims(avatar.id);
+    }
+
+    const startX = (25 + 0.5) * TILE_SIZE;
+    const startY = (21 + 0.5) * TILE_SIZE;
     this.playerShadow = this.add.ellipse(startX, startY + 6, 11, 5, 0x0f172a, 0.35).setDepth(9);
-    this.player = this.add.sprite(startX, startY, 'avatars', this.avatarFrame(0, 'down', 0)).setDepth(10);
+    this.player = this.add
+      .sprite(startX, startY, `avatar-${this.avatarId}`, DIR_COL.down)
+      .setDepth(10);
 
     // Camera setup with integer zoom
     const worldW = MAP_WIDTH_TILES * TILE_SIZE;
@@ -109,7 +161,6 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setZoom(3);
     this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
 
-    // Keyboard controls
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
       this.wasd = {
@@ -119,11 +170,7 @@ export class WorldScene extends Phaser.Scene {
         right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
         ghost: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.G),
       };
-      this.wasd.ghost.on('down', () => {
-        this.ghostWalk = !this.ghostWalk;
-        this.player.setAlpha(this.ghostWalk ? 0.65 : 1);
-        this.emitHudState(true);
-      });
+      this.wasd.ghost.on('down', () => this.toggleGhostWalk());
     }
 
     this.emitHudState(true);
@@ -162,11 +209,11 @@ export class WorldScene extends Phaser.Scene {
       }
 
       this.playerShadow.setPosition(this.player.x, this.player.y + 6);
-      this.player.anims.play(`walk-${this.facing}`, true);
+      this.player.anims.play(`${this.avatarId}-walk-${this.facing}`, true);
       this.emitHudState(false);
     } else {
       this.player.anims.stop();
-      this.player.setFrame(this.avatarFrame(0, this.facing, 0));
+      this.player.setTexture(`avatar-${this.avatarId}`, DIR_COL[this.facing]);
     }
   }
 
@@ -183,6 +230,13 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setZoom(zoom);
   }
 
+  public setAvatar(avatarId: string) {
+    this.avatarId = avatarId;
+    this.player?.anims.stop();
+    this.player?.setTexture(`avatar-${avatarId}`, DIR_COL[this.facing]);
+    this.emitHudState(true);
+  }
+
   public toggleGhostWalk() {
     this.ghostWalk = !this.ghostWalk;
     this.player?.setAlpha(this.ghostWalk ? 0.65 : 1);
@@ -191,7 +245,6 @@ export class WorldScene extends Phaser.Scene {
 
   private canWalkAt(worldX: number, worldY: number): boolean {
     if (this.ghostWalk || !this.collisionLayer) return true;
-    // Check avatar foot box (slightly narrower than 16x16 so doorways feel effortless)
     const offsets = [
       [-4, 2],
       [4, 2],
@@ -219,9 +272,9 @@ export class WorldScene extends Phaser.Scene {
       const w = zone.bounds.width * TILE_SIZE;
       const h = zone.bounds.height * TILE_SIZE;
 
-      this.zoneGraphics.fillStyle(color, isActive ? 0.16 : 0.05);
+      this.zoneGraphics.fillStyle(color, isActive ? 0.14 : 0.04);
       this.zoneGraphics.fillRect(x, y, w, h);
-      this.zoneGraphics.lineStyle(isActive ? 1.5 : 1, color, isActive ? 0.85 : 0.35);
+      this.zoneGraphics.lineStyle(isActive ? 1.5 : 1, color, isActive ? 0.85 : 0.3);
       this.zoneGraphics.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     }
   }
@@ -238,7 +291,7 @@ export class WorldScene extends Phaser.Scene {
       this.drawZoneOverlays(this.activeZoneId);
     }
 
-    const key = `${tileX},${tileY},${biome},${zone?.id ?? ''},${nearbyInteractable?.id ?? ''},${this.ghostWalk}`;
+    const key = `${tileX},${tileY},${biome},${zone?.id ?? ''},${nearbyInteractable?.id ?? ''},${this.ghostWalk},${this.avatarId}`;
     if (!force && key === this.lastHudKey) return;
     this.lastHudKey = key;
 
@@ -249,32 +302,24 @@ export class WorldScene extends Phaser.Scene {
       tileX,
       tileY,
       ghostWalk: this.ghostWalk,
+      avatarId: this.avatarId,
     });
   }
 
-  private avatarFrame(avatarIndex: number, dir: Direction, stepRow: number): number {
-    const colOffset: Record<Direction, number> = {
-      left: 23,
-      down: 24,
-      up: 25,
-      right: 26,
-    };
-    const row = avatarIndex * 3 + stepRow;
-    return row * AVATAR_COLS + colOffset[dir];
-  }
-
-  private createAvatarAnims(avatarIndex: number) {
+  private createAvatarAnims(avatarId: string) {
+    const texKey = `avatar-${avatarId}`;
     const dirs: Direction[] = ['down', 'up', 'left', 'right'];
     for (const dir of dirs) {
-      const key = `walk-${dir}`;
-      if (this.anims.exists(key)) continue;
+      const animKey = `${avatarId}-walk-${dir}`;
+      if (this.anims.exists(animKey)) continue;
+      const col = DIR_COL[dir];
       this.anims.create({
-        key,
+        key: animKey,
         frames: [
-          { key: 'avatars', frame: this.avatarFrame(avatarIndex, dir, 1) },
-          { key: 'avatars', frame: this.avatarFrame(avatarIndex, dir, 0) },
-          { key: 'avatars', frame: this.avatarFrame(avatarIndex, dir, 2) },
-          { key: 'avatars', frame: this.avatarFrame(avatarIndex, dir, 0) },
+          { key: texKey, frame: 0 * 4 + col },
+          { key: texKey, frame: 1 * 4 + col },
+          { key: texKey, frame: 2 * 4 + col },
+          { key: texKey, frame: 3 * 4 + col },
         ],
         frameRate: 8,
         repeat: -1,

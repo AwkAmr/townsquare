@@ -3,64 +3,23 @@
   "art_direction_brief": "docs/ART_DIRECTION.md",
   "assets": [
     {
-      "id": "kenney-roguelike-rpg",
-      "role": "Primary exterior terrain, water, beach, plaza, foliage, walls, and roofs tileset",
-      "path": "apps/web/public/assets/tilesets/roguelike_rpg.png",
+      "id": "ninja-adventure-tilesets",
+      "role": "Unified 16x16 hand-shaded terrain, water, nature, houses, interior floors/walls, and props",
+      "path": "apps/web/public/assets/tilesets/",
+      "files": [
+        "floor.png",
+        "water.png",
+        "nature.png",
+        "house.png",
+        "elements.png",
+        "floor_detail.png",
+        "interior.png",
+        "interior_floor.png",
+        "interior_wall.png",
+        "interior_elements.png"
+      ],
       "status": "approved",
       "technical": {
-        "dimensions": "968x526",
-        "tile_size": "16x16",
-        "spacing": 1,
-        "margin": 0,
-        "alpha": true,
-        "filtering": "nearest"
-      },
-      "source": {
-        "kind": "licensed-pack",
-        "url_or_tool": "https://kenney.nl/assets/roguelike-rpg-pack",
-        "creator": "Kenney",
-        "license": "CC0-1.0",
-        "attribution": "Kenney (www.kenney.nl) - CC0 1.0 Universal Public Domain"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true
-      }
-    },
-    {
-      "id": "kenney-roguelike-indoors",
-      "role": "Interior furniture, cafe booths, conference tables, rugs, plants, and game tables tileset",
-      "path": "apps/web/public/assets/tilesets/roguelike_indoors.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "457x305",
-        "tile_size": "16x16",
-        "spacing": 1,
-        "margin": 0,
-        "alpha": true,
-        "filtering": "nearest"
-      },
-      "source": {
-        "kind": "licensed-pack",
-        "url_or_tool": "https://kenney.nl/assets/roguelike-indoors",
-        "creator": "Kenney",
-        "license": "CC0-1.0",
-        "attribution": "Kenney (www.kenney.nl) - CC0 1.0 Universal Public Domain"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true
-      }
-    },
-    {
-      "id": "kenney-rpg-urban-pack",
-      "role": "4-directional animated 16x16 avatar sprites (6 character variants, 3 walk frames each)",
-      "path": "apps/web/public/assets/tilesets/rpg_urban_packed.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "432x288",
         "tile_size": "16x16",
         "spacing": 0,
         "margin": 0,
@@ -69,10 +28,46 @@
       },
       "source": {
         "kind": "licensed-pack",
-        "url_or_tool": "https://kenney.nl/assets/rpg-urban-pack",
-        "creator": "Kenney",
+        "url_or_tool": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+        "creator": "Pixel-Boy & AAA",
         "license": "CC0-1.0",
-        "attribution": "Kenney (www.kenney.nl) - CC0 1.0 Universal Public Domain"
+        "attribution": "Ninja Adventure Asset Pack by Pixel-Boy & AAA (CC0 1.0 Universal Public Domain)"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true
+      }
+    },
+    {
+      "id": "ninja-adventure-avatars",
+      "role": "8 four-directional animated 16x16 town character avatars",
+      "path": "apps/web/public/assets/avatars/",
+      "files": [
+        "boy.png",
+        "woman.png",
+        "villager1.png",
+        "villager2.png",
+        "villager3.png",
+        "villager4.png",
+        "inspector.png",
+        "noble.png"
+      ],
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x112",
+        "tile_size": "16x16",
+        "spacing": 0,
+        "margin": 0,
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "source": {
+        "kind": "licensed-pack",
+        "url_or_tool": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+        "creator": "Pixel-Boy & AAA",
+        "license": "CC0-1.0",
+        "attribution": "Ninja Adventure Asset Pack by Pixel-Boy & AAA (CC0 1.0 Universal Public Domain)"
       },
       "verification": {
         "native_scale_reviewed": true,

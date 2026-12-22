@@ -28,22 +28,22 @@ describe('shared map metadata and helpers', () => {
   });
 
   it('detects private and broadcast zones accurately', () => {
-    expect(findZoneAtTile(15, 14)?.id).toBe('zone-campfire');
-    expect(findZoneAtTile(60, 7)?.kind).toBe('broadcast');
-    expect(findZoneAtTile(40, 30)).toBeNull();
+    expect(findZoneAtTile(11, 10)?.id).toBe('zone-campfire');
+    expect(findZoneAtTile(41, 6)?.kind).toBe('broadcast');
+    expect(findZoneAtTile(25, 21)).toBeNull();
   });
 
   it('resolves biomes across the coastal town', () => {
-    expect(getBiomeAtTile(40, 30)).toBe('plaza');
-    expect(getBiomeAtTile(16, 14)).toBe('park');
-    expect(getBiomeAtTile(60, 14)).toBe('studio');
-    expect(getBiomeAtTile(16, 44)).toBe('cafe');
-    expect(getBiomeAtTile(48, 44)).toBe('arcade');
-    expect(getBiomeAtTile(68, 48)).toBe('waterfront');
+    expect(getBiomeAtTile(25, 21)).toBe('plaza');
+    expect(getBiomeAtTile(11, 13)).toBe('park');
+    expect(getBiomeAtTile(41, 10)).toBe('studio');
+    expect(getBiomeAtTile(11, 29)).toBe('cafe');
+    expect(getBiomeAtTile(26, 31)).toBe('arcade');
+    expect(getBiomeAtTile(43, 31)).toBe('waterfront');
   });
 
   it('finds closest interactable within radius', () => {
-    const podium = findNearbyInteractable(60, 9);
+    const podium = findNearbyInteractable(41, 7);
     expect(podium?.id).toBe('station-stage-podium');
     expect(findNearbyInteractable(0, 0)).toBeNull();
     expect(MAP_INTERACTABLES.length).toBeGreaterThanOrEqual(6);

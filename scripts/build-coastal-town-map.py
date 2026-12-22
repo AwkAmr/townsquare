@@ -3,10 +3,8 @@
 # dependencies = ["pillow>=10,<14"]
 # ///
 """
-Deterministic Tiled JSON map generator for TownSquare's Sunlit Coastal Town.
-Outputs:
-  - apps/web/public/assets/maps/coastal-town.json
-  - Optional PNG preview if --preview <path> is passed.
+Deterministic Tiled JSON map generator for TownSquare's compact, lush 52x38
+Sunlit Coastal Village & Campus using the CC0 Ninja Adventure asset family.
 """
 
 from __future__ import annotations
@@ -18,27 +16,32 @@ import random
 from pathlib import Path
 from PIL import Image
 
-W = 80
-H = 60
+W = 52
+H = 38
 TILE = 16
 
-# Tileset 1: roguelike_rpg.png (57 cols x 31 rows, spacing 1)
-RPG_COLS = 57
-RPG_ROWS = 31
-RPG_FIRST = 1
+TILESET_SPECS = [
+    ("floor", "floor.png", 22, 26),
+    ("water", "water.png", 28, 17),
+    ("nature", "nature.png", 16, 21),
+    ("house", "house.png", 33, 23),
+    ("elements", "elements.png", 16, 15),
+    ("floor_detail", "floor_detail.png", 16, 5),
+    ("interior_floor", "interior_floor.png", 22, 17),
+    ("interior_wall", "interior_wall.png", 10, 11),
+]
 
-# Tileset 2: roguelike_indoors.png (26 cols x 18 rows, spacing 1)
-IND_COLS = 26
-IND_ROWS = 18
-IND_FIRST = RPG_FIRST + RPG_COLS * RPG_ROWS  # 1768
+FIRST_GIDS: dict[str, int] = {}
+COLS_BY_NAME: dict[str, int] = {}
+_cursor = 1
+for _name, _file, _cols, _rows in TILESET_SPECS:
+    FIRST_GIDS[_name] = _cursor
+    COLS_BY_NAME[_name] = _cols
+    _cursor += _cols * _rows
 
 
-def rpg(c: int, r: int) -> int:
-    return RPG_FIRST + r * RPG_COLS + c
-
-
-def ind(c: int, r: int) -> int:
-    return IND_FIRST + r * IND_COLS + c
+def tid(sheet: str, c: int, r: int) -> int:
+    return FIRST_GIDS[sheet] + r * COLS_BY_NAME[sheet] + c
 
 
 class Grid:
@@ -61,17 +64,16 @@ class Grid:
             for xx in range(x, x + w):
                 self.set(xx, yy, gid)
 
-    def box_3x3(self, x: int, y: int, w: int, h: int, c0: int, r0: int, fn=rpg) -> None:
-        """Draw a 3x3 sliceable tile pattern (e.g. rugs, ponds, fountains)."""
+    def box_3x3(self, x: int, y: int, w: int, h: int, sheet: str, c0: int, r0: int) -> None:
         for yy in range(y, y + h):
             for xx in range(x, x + w):
                 dc = 0 if xx == x else (2 if xx == x + w - 1 else 1)
                 dr = 0 if yy == y else (2 if yy == y + h - 1 else 1)
-                self.set(xx, yy, fn(c0 + dc, r0 + dr))
+                self.set(xx, yy, tid(sheet, c0 + dc, r0 + dr))
 
 
 def build_map() -> dict:
-    rng = random.Random(42)
+    rng = random.Random(108)
 
     ground = Grid(W, H)
     decor = Grid(W, H)
@@ -80,393 +82,381 @@ def build_map() -> dict:
     canopy = Grid(W, H)
     collision = Grid(W, H)
 
-    # ---- Verified tile IDs from roguelike_rpg.png ----
-    GRASS_A = rpg(5, 0)
-    GRASS_B = rpg(5, 1)
-    DIRT_A = rpg(6, 0)
-    DIRT_B = rpg(6, 1)
-    STONE_PLAZA = rpg(7, 0)
-    STONE_LIGHT = rpg(6, 2)
-    STONE_CREAM = rpg(7, 2)
-    SAND_A = rpg(8, 0)
-    SAND_B = rpg(8, 1)
-    WATER = rpg(0, 0)
-    WATER_SHIMMER = rpg(1, 0)
-    WOOD_FLOOR_A = rpg(8, 2)
-    WOOD_FLOOR_B = rpg(9, 2)
-    WOOD_DARK_A = rpg(8, 3)
-    WOOD_PLANK = rpg(5, 2)
-
-    # Walls (from roguelike_rpg.png)
-    WALL_STONE = rpg(15, 14)       # cream stone wall
-    WALL_STUDIO = rpg(22, 14)      # modern light-slate studio wall
-    WALL_STUDIO_TOP = rpg(22, 12)
-    WALL_WOOD = rpg(36, 14)        # warm timber wall
-    WALL_WOOD_TOP = rpg(36, 12)
-    WINDOW_MODERN = rpg(41, 4)
-    WINDOW_CAFE = rpg(44, 2)
-    FENCE_H = rpg(48, 24)
-    FENCE_POST = rpg(47, 24)
-
-    # Foliage & props (from roguelike_rpg.png)
-    FLOWER_RED = rpg(3, 7)
-    FLOWER_WHITE = rpg(3, 10)
-    FLOWER_BLUE = rpg(3, 13)
-    BUSH_A = rpg(19, 9)
-    BUSH_B = rpg(20, 9)
-    LILYPAD = rpg(25, 11)
-    SIGNPOST = rpg(20, 0)
-    CAMPFIRE = rpg(14, 8)
-    LOG_SEAT = rpg(13, 8)
-    BOAT = rpg(53, 15)
-    COFFEE_CUP = rpg(55, 15)
-    TEAPOT = rpg(54, 15)
-    BOOKSHELF_L = rpg(41, 12)
-    BOOKSHELF_R = rpg(42, 12)
-
-    # Furniture (from roguelike_indoors.png)
-    TABLE_ROUND = ind(7, 0)
-    TABLE_L = ind(0, 0)
-    TABLE_M = ind(1, 0)
-    TABLE_R = ind(2, 0)
-    CHAIR_DOWN = ind(0, 2)
-    CHAIR_UP = ind(1, 2)
-    CHAIR_RIGHT = ind(2, 2)
-    CHAIR_LEFT = ind(3, 2)
-    CHAIR_MOD_DOWN = ind(0, 8)
-    CHAIR_MOD_UP = ind(1, 8)
-    GAME_TBL_GREEN_L = ind(7, 9)
-    GAME_TBL_GREEN_M = ind(8, 9)
-    GAME_TBL_GREEN_R = ind(9, 9)
-    GAME_TBL_ORANGE_L = ind(0, 9)
-    GAME_TBL_ORANGE_M = ind(1, 9)
-    GAME_TBL_ORANGE_R = ind(2, 9)
-    COUNTER_L = ind(0, 12)
-    COUNTER_M = ind(1, 12)
-    COUNTER_R = ind(2, 12)
-    PLANT_A = ind(16, 0)
-    PLANT_B = ind(17, 0)
-    WHITEBOARD_L = ind(19, 12)
-    WHITEBOARD_M = ind(20, 12)
-    WHITEBOARD_R = ind(21, 12)
-    PIANO_TL = ind(23, 8)
-    PIANO_TR = ind(24, 8)
-    PIANO_BL = ind(23, 9)
-    PIANO_BR = ind(24, 9)
-
-    def place_tree(tx: int, ty: int, kind: int = 0) -> None:
-        # Tall 2-tile trees in roguelike_rpg.png: top canopy at row 10, trunk at row 11
-        col = [13, 14, 16, 18][kind % 4]
-        canopy.set(tx, ty - 1, rpg(col, 10))
-        furniture.set(tx, ty, rpg(col, 11))
-        collision.set(tx, ty, 1)
-
     def place_solid(layer: Grid, x: int, y: int, gid: int) -> None:
         layer.set(x, y, gid)
         collision.set(x, y, 1)
 
+    def place_big_tree(cx: int, base_y: int, variant: str = "green") -> None:
+        """3x3 richly shaded tree: top 2 rows in canopy (player walks behind), trunk at (cx, base_y)."""
+        c0 = {"sakura": 0, "green": 3, "autumn": 9}[variant]
+        for dr in range(2):
+            for dc in range(3):
+                canopy.set(cx - 1 + dc, base_y - 2 + dr, tid("nature", c0 + dc, 18 + dr))
+        # Bottom row: trunk center solid, sides decorative roots
+        furniture.set(cx - 1, base_y, tid("nature", c0, 20))
+        place_solid(furniture, cx, base_y, tid("nature", c0 + 1, 20))
+        furniture.set(cx + 1, base_y, tid("nature", c0 + 2, 20))
+
+    def place_med_tree(lx: int, base_y: int, variant: str = "pine") -> None:
+        """2x2 shaded tree from nature.png row 0..1."""
+        c0 = {"green": 0, "pine": 2, "sakura": 14}[variant]
+        canopy.set(lx, base_y - 1, tid("nature", c0, 0))
+        canopy.set(lx + 1, base_y - 1, tid("nature", c0 + 1, 0))
+        place_solid(furniture, lx, base_y, tid("nature", c0, 1))
+        place_solid(furniture, lx + 1, base_y, tid("nature", c0 + 1, 1))
+
+    def place_plant(x: int, y: int) -> None:
+        canopy.set(x, y - 1, tid("elements", 0, 7))
+        place_solid(furniture, x, y, tid("elements", 0, 8))
+
+    def place_lantern(x: int, y: int) -> None:
+        canopy.set(x, y - 1, tid("elements", 6, 3))
+        place_solid(furniture, x, y, tid("elements", 6, 4))
+
+    def place_bookshelf(x: int, y: int, wide: bool = False) -> None:
+        if wide:
+            canopy.set(x, y - 1, tid("elements", 8, 7))
+            canopy.set(x + 1, y - 1, tid("elements", 9, 7))
+            place_solid(furniture, x, y, tid("elements", 8, 8))
+            place_solid(furniture, x + 1, y, tid("elements", 9, 8))
+        else:
+            canopy.set(x, y - 1, tid("elements", 3, 7))
+            place_solid(furniture, x, y, tid("elements", 3, 8))
+
+    def draw_room_walls(
+        x: int, y: int, w: int, h: int, style: str, openings: list[tuple[int, int]]
+    ) -> None:
+        c0, r0 = {"cream": (0, 0), "terracotta": (5, 0), "sage": (5, 6)}[style]
+        open_set = set(openings)
+        for xx in range(x, x + w):
+            if (xx, y) not in open_set:
+                g = tid("interior_wall", c0, r0) if xx == x else (
+                    tid("interior_wall", c0 + 4, r0) if xx == x + w - 1 else tid("interior_wall", c0 + 1, r0)
+                )
+                place_solid(walls, xx, y, g)
+            if (xx, y + h - 1) not in open_set:
+                g = tid("interior_wall", c0, r0 + 4) if xx == x else (
+                    tid("interior_wall", c0 + 4, r0 + 4) if xx == x + w - 1 else tid("interior_wall", c0 + 1, r0 + 4)
+                )
+                place_solid(walls, xx, y + h - 1, g)
+        for yy in range(y + 1, y + h - 1):
+            if (x, yy) not in open_set:
+                place_solid(walls, x, yy, tid("interior_wall", c0, r0 + 1))
+            if (x + w - 1, yy) not in open_set:
+                place_solid(walls, x + w - 1, yy, tid("interior_wall", c0 + 4, r0 + 1))
+
     # ============================================================
-    # 1. BASE TERRAIN: Sunlit Grass, Sandy Beach & Coastal Ocean
+    # 1. BASE LUSH GRASS WITH NATURAL TEXTURE VARIATION
     # ============================================================
+    grass_tiles = [tid("floor", 0, 12), tid("floor", 0, 12), tid("floor", 1, 12), tid("floor", 2, 12), tid("floor", 3, 12)]
     for y in range(H):
         for x in range(W):
-            ground.set(x, y, GRASS_A if (x + y + rng.randint(0, 2)) % 3 != 0 else GRASS_B)
+            ground.set(x, y, rng.choice(grass_tiles))
+            if rng.random() < 0.08:
+                decor.set(x, y, tid("floor_detail", rng.randint(0, 7), 2))
 
-    # Southeastern coastal beach + turquoise ocean
-    for y in range(36, H):
-        for x in range(54, W):
-            dist_from_corner = (x - 54) * 0.75 + (y - 36) * 1.05
-            if dist_from_corner > 15:
-                ground.set(x, y, WATER_SHIMMER if (x * 7 + y * 13) % 17 == 0 else WATER)
-                collision.set(x, y, 1)
-            elif dist_from_corner > 7:
-                ground.set(x, y, SAND_A if (x + y) % 2 == 0 else SAND_B)
+    # ============================================================
+    # 2. SOUTHEASTERN GOLDEN SAND BEACH & TURQUOISE OCEAN
+    # ============================================================
+    # Warm golden beach zone (x: 34..51, y: 20..37)
+    ground.box_3x3(34, 21, 18, 17, "floor", 0, 0)
+    for y in range(22, 37):
+        for x in range(35, 51):
+            if rng.random() < 0.12:
+                decor.set(x, y, tid("floor_detail", rng.choice([2, 3, 4]), 0))
+            else:
+                decor.set(x, y, 0)
 
-    # Southern ocean border edge along bottom right
-    for y in range(55, H):
-        for x in range(52, W):
-            ground.set(x, y, WATER_SHIMMER if (x + y) % 11 == 0 else WATER)
+    # Turquoise coastal ocean with rounded sand-foam shoreline (x: 39..51, y: 26..37)
+    ground.box_3x3(39, 26, 13, 12, "water", 0, 0)
+    for y in range(26, H):
+        for x in range(39, W):
             collision.set(x, y, 1)
+            decor.set(x, y, 0)
+    # Sparkling water accents & swimming fish
+    decor.set(49, 28, tid("water", 11, 2))
+    decor.set(41, 35, tid("water", 11, 4))
+    decor.set(49, 35, tid("water", 11, 3))
+    decor.set(47, 27, tid("water", 11, 1))
 
     # ============================================================
-    # 2. MAIN CONNECTING STONE WALKWAYS (Wide, 4-tile corridors)
+    # 3. CONNECTING BORDERED DIRT TRAILS & STONE WALKWAYS
     # ============================================================
-    # North-South spine from Plaza to Park/Studio junction and Arcade
-    ground.fill(38, 12, 5, 36, STONE_LIGHT)
-    # East-West spine from Cafe/Park across Plaza to Studio/Beach
-    ground.fill(14, 28, 52, 5, STONE_LIGHT)
-    # Path to Botanical Park Campfire
-    ground.fill(15, 16, 4, 14, DIRT_A)
-    ground.fill(18, 14, 21, 3, DIRT_A)
-    # Path to Conference Hall main entrance (connects x: 57..62 to east-west spine)
-    ground.fill(57, 23, 6, 5, STONE_LIGHT)
-    # Path to Corner Cafe & Patio -> Arcade connector
-    ground.fill(15, 33, 4, 6, STONE_LIGHT)
-    ground.fill(33, 44, 6, 3, STONE_LIGHT)
-    # Path to Arcade Pavilion
-    ground.fill(38, 43, 18, 4, STONE_LIGHT)
-    # Path to Waterfront Beach & Boardwalk
-    ground.fill(56, 33, 4, 14, WOOD_PLANK)
+    # Warm grass-bordered dirt trail from Park to Plaza & Cafe
+    ground.box_3x3(10, 13, 3, 11, "floor", 0, 7)
+    ground.box_3x3(12, 17, 7, 3, "floor", 0, 7)
+    # Stone courtyard walkway from Plaza east to Beach & north to Conference Hall
+    ground.box_3x3(23, 10, 5, 16, "interior_floor", 0, 12)
+    ground.box_3x3(33, 18, 11, 4, "interior_floor", 0, 12)
+    # Clear grass tufts on walkways
+    for y in range(10, 26):
+        for x in range(23, 28):
+            decor.set(x, y, 0)
+    for y in range(17, 24):
+        for x in range(10, 44):
+            decor.set(x, y, 0)
 
     # ============================================================
-    # 3. CENTRAL PLAZA & FOUNTAIN (x: 31..49, y: 24..36)
+    # 4. CENTRAL TOWN PLAZA (x: 18..33, y: 14..24)
     # ============================================================
-    ground.fill(31, 24, 19, 13, STONE_CREAM)
-    # Decorative stone inner plaza border
-    for x in range(31, 50):
-        ground.set(x, 24, STONE_PLAZA)
-        ground.set(x, 36, STONE_PLAZA)
-    for y in range(24, 37):
-        ground.set(31, y, STONE_PLAZA)
-        ground.set(49, y, STONE_PLAZA)
+    ground.box_3x3(18, 14, 16, 11, "interior_floor", 0, 0)
+    for y in range(14, 25):
+        for x in range(18, 34):
+            decor.set(x, y, 0)
 
-    # Central 3x3 Stone Fountain (x: 39..41, y: 29..31)
-    decor.box_3x3(39, 29, 3, 3, 2, 3, rpg)
-    for fy in range(29, 32):
-        for fx in range(39, 42):
+    # Central sparkling turquoise fountain pond (x: 24..27, y: 17..19)
+    decor.box_3x3(24, 17, 4, 3, "water", 0, 6)
+    for fy in range(17, 20):
+        for fx in range(24, 28):
             collision.set(fx, fy, 1)
+    furniture.set(25, 18, tid("water", 11, 3))  # lilypad in fountain
+    furniture.set(26, 18, tid("water", 11, 2))  # shimmer
 
-    # Town Notice Board at (40, 25)
-    place_solid(furniture, 40, 25, SIGNPOST)
-    # Plaza benches & potted plants
-    for bx in [34, 35, 45, 46]:
-        furniture.set(bx, 27, CHAIR_DOWN)
-        furniture.set(bx, 33, CHAIR_UP)
-    for px, py in [(32, 25), (48, 25), (32, 35), (48, 35)]:
-        place_solid(furniture, px, py, PLANT_A)
+    # Town Notice Board at (25, 15) + Welcome Signpost at (26, 15)
+    place_solid(furniture, 25, 15, tid("elements", 1, 2))
+    place_solid(furniture, 26, 15, tid("elements", 0, 2))
+
+    # Cozy Plaza Benches, Lanterns & Potted Plants framing the square
+    for bx in (20, 21, 30, 31):
+        furniture.set(bx, 16, tid("elements", 5, 7))
+        furniture.set(bx, 22, tid("elements", 5, 7))
+    for lx, ly in [(19, 15), (32, 15), (19, 23), (32, 23)]:
+        place_lantern(lx, ly)
+    for px, py in [(22, 15), (29, 15), (22, 23), (29, 23)]:
+        place_plant(px, py)
 
     # ============================================================
-    # 4. BOTANICAL PARK & CAMPFIRE CLEARING (NW: x 2..36, y 2..22)
+    # 5. SAKURA BOTANICAL PARK & CAMPFIRE GROVE (NW: x 1..18, y 1..16)
     # ============================================================
-    # Scenic Pond (x: 4..9, y: 4..8)
-    decor.box_3x3(4, 4, 6, 5, 2, 0, rpg)
-    for py in range(4, 9):
-        for px in range(4, 10):
+    # Scenic Rounded Park Pond (x: 2..6, y: 2..5)
+    decor.box_3x3(2, 2, 5, 4, "water", 0, 6)
+    for py in range(2, 6):
+        for px in range(2, 7):
             collision.set(px, py, 1)
-    furniture.set(6, 6, LILYPAD)
-    furniture.set(8, 5, LILYPAD)
+    furniture.set(3, 3, tid("water", 11, 3))
+    furniture.set(5, 4, tid("water", 11, 4))
 
-    # Campfire Private Zone Clearing (bounds: x 11..20, y 11..18)
-    ground.fill(11, 11, 10, 8, DIRT_B)
-    decor.box_3x3(12, 12, 8, 6, 10, 13, rpg)  # warm amber campfire rug/clearing
-    place_solid(furniture, 16, 15, CAMPFIRE)
-    # Seating logs around the campfire
-    for lx, ly in [(14, 15), (18, 15), (16, 13), (16, 17)]:
-        furniture.set(lx, ly, LOG_SEAT)
+    # Campfire Grove Private Zone (bounds: x 8..14, y 8..13)
+    ground.box_3x3(8, 8, 7, 6, "floor", 0, 7)
+    for y in range(8, 14):
+        for x in range(8, 15):
+            decor.set(x, y, 0)
+    # Glowing firepit at (11, 11) + log seats around it
+    place_solid(furniture, 11, 11, tid("elements", 4, 1))
+    canopy.set(11, 11, tid("elements", 7, 10))
+    for sx, sy in [(9, 11), (13, 11), (11, 9), (11, 13)]:
+        furniture.set(sx, sy, tid("nature", 4, 8))  # tree stump seat
+    furniture.set(13, 9, tid("nature", 5, 8))      # firewood log
 
-    # Wildflower meadows & lush park trees
-    for fx, fy, fl in [
-        (5, 12, FLOWER_RED), (6, 13, FLOWER_WHITE), (7, 12, FLOWER_BLUE),
-        (24, 6, FLOWER_WHITE), (25, 7, FLOWER_RED), (26, 6, FLOWER_BLUE),
-        (28, 18, FLOWER_WHITE), (29, 19, FLOWER_RED), (8, 19, FLOWER_BLUE),
-        (30, 10, FLOWER_RED), (23, 19, FLOWER_WHITE),
+    # Lush Sakura, Emerald & Autumn 3x3 trees framing the park
+    place_big_tree(9, 4, "sakura")
+    place_big_tree(15, 5, "green")
+    place_big_tree(4, 10, "sakura")
+    place_big_tree(4, 15, "autumn")
+    place_med_tree(16, 10, "pine")
+    place_med_tree(1, 19, "green")
+
+    # Wildflower clusters (sunflowers, daisies, tulips)
+    for fx, fy, fc in [
+        (7, 5, 0), (8, 6, 6), (6, 8, 3), (7, 12, 1), (15, 13, 0),
+        (16, 7, 3), (3, 7, 6), (13, 6, 1), (6, 16, 0),
     ]:
-        decor.set(fx, fy, fl)
+        decor.set(fx, fy, tid("nature", fc, 11))
 
-    park_trees = [
-        (3, 3, 0), (11, 4, 2), (14, 5, 0), (19, 4, 1), (22, 6, 2),
-        (27, 4, 0), (31, 5, 3), (34, 7, 2), (4, 15, 0), (6, 18, 1),
-        (9, 21, 2), (24, 11, 0), (28, 12, 1), (32, 19, 2), (25, 20, 3),
-        (3, 21, 0), (12, 21, 1),
-    ]
-    for tx, ty, kind in park_trees:
-        place_tree(tx, ty, kind)
-
-    for bx, by in [(10, 8), (22, 9), (26, 18), (7, 16)]:
-        place_solid(furniture, bx, by, BUSH_A if (bx + by) % 2 == 0 else BUSH_B)
-
-    # ============================================================
-    # 5. THE STUDIO & CONFERENCE HALL (NE: x 45..75, y 3..23)
-    # ============================================================
-    ground.fill(46, 4, 29, 19, STONE_LIGHT)
-
-    # Outer modern studio walls
-    for x in range(45, 76):
-        place_solid(walls, x, 3, WALL_STUDIO_TOP)
-        place_solid(walls, x, 4, WINDOW_MODERN if x % 3 == 0 and 48 <= x <= 72 else WALL_STUDIO)
-        # Bottom wall with wide 6-tile main entrance (x: 57..62)
-        if not (57 <= x <= 62):
-            place_solid(walls, x, 23, WALL_STUDIO)
-    for y in range(4, 24):
-        place_solid(walls, 45, y, WALL_STUDIO)
-        place_solid(walls, 75, y, WALL_STUDIO)
-
-    # Main Stage Podium Broadcast Zone (bounds: x 56..63, y 6..9)
-    decor.box_3x3(56, 6, 8, 4, 10, 7, rpg)  # teal broadcast stage carpet
-    place_solid(furniture, 60, 7, TABLE_M)   # speaker podium desk
-    place_solid(furniture, 57, 6, PLANT_B)
-    place_solid(furniture, 62, 6, PLANT_B)
-
-    # Studio Whiteboard / Pictionary Wall (x: 59..61, y: 11)
-    furniture.set(59, 11, WHITEBOARD_L)
-    furniture.set(60, 11, WHITEBOARD_M)
-    furniture.set(61, 11, WHITEBOARD_R)
-    for wx in (59, 60, 61):
-        collision.set(wx, 11, 1)
-
-    # Audience seating facing the stage
-    for ax in [57, 58, 61, 62]:
-        furniture.set(ax, 14, CHAIR_MOD_UP)
-
-    # Glass Breakout Room A (bounds: x 47..55, y 16..22)
-    decor.box_3x3(47, 16, 9, 7, 10, 16, rpg)
-    for x in range(46, 56):
-        if x not in (51, 52):  # 2-tile doorway
-            place_solid(walls, x, 15, WINDOW_MODERN)
-    for y in range(16, 23):
-        place_solid(walls, 56, y, WINDOW_MODERN)
-    place_solid(furniture, 50, 19, TABLE_L)
-    place_solid(furniture, 51, 19, TABLE_M)
-    place_solid(furniture, 52, 19, TABLE_R)
-    furniture.set(50, 18, CHAIR_MOD_DOWN)
-    furniture.set(52, 18, CHAIR_MOD_DOWN)
-    furniture.set(50, 20, CHAIR_MOD_UP)
-    furniture.set(52, 20, CHAIR_MOD_UP)
-    place_solid(furniture, 47, 16, PLANT_A)
-
-    # Glass Breakout Room B (bounds: x 64..72, y 16..22)
-    decor.box_3x3(64, 16, 9, 7, 10, 16, rpg)
-    for x in range(64, 75):
-        if x not in (68, 69):  # 2-tile doorway
-            place_solid(walls, x, 15, WINDOW_MODERN)
-    for y in range(16, 23):
-        place_solid(walls, 63, y, WINDOW_MODERN)
-    place_solid(furniture, 67, 19, TABLE_L)
-    place_solid(furniture, 68, 19, TABLE_M)
-    place_solid(furniture, 69, 19, TABLE_R)
-    furniture.set(67, 18, CHAIR_MOD_DOWN)
-    furniture.set(69, 18, CHAIR_MOD_DOWN)
-    furniture.set(67, 20, CHAIR_MOD_UP)
-    furniture.set(69, 20, CHAIR_MOD_UP)
-    place_solid(furniture, 73, 16, PLANT_A)
-
-    # Studio corner bookshelves
-    place_solid(furniture, 47, 6, BOOKSHELF_L)
-    place_solid(furniture, 48, 6, BOOKSHELF_R)
-    place_solid(furniture, 72, 6, BOOKSHELF_L)
-    place_solid(furniture, 73, 6, BOOKSHELF_R)
+    # Charming scenic village cottages tucked along the northern park ridge
+    for r in range(3):
+        for c in range(4):
+            if r == 0:
+                canopy.set(20 + c, 2 + r, tid("house", c, r))
+            else:
+                place_solid(furniture, 20 + c, 2 + r, tid("house", c, r))
+    for r in range(3):
+        for c in range(4):
+            if r == 0:
+                canopy.set(26 + c, 2 + r, tid("house", 12 + c, r))
+            else:
+                place_solid(furniture, 26 + c, 2 + r, tid("house", 12 + c, r))
+    place_big_tree(25, 8, "sakura")
+    place_med_tree(30, 7, "green")
 
     # ============================================================
-    # 6. COZY CORNER CAFE & PATIO (SW: x 5..31, y 36..54)
+    # 6. THE CONFERENCE HALL & STUDIO (NE: x 33..50, y 2..18)
     # ============================================================
-    # Warm timber cafe interior (x: 6..26, y: 37..52)
-    for y in range(37, 53):
-        for x in range(6, 27):
-            ground.set(x, y, WOOD_FLOOR_A if (x + y) % 2 == 0 else WOOD_FLOOR_B)
+    ground.box_3x3(33, 2, 18, 17, "interior_floor", 0, 0)
+    for y in range(2, 19):
+        for x in range(33, 51):
+            decor.set(x, y, 0)
 
-    # Timber walls with wide entrances (North entrance x: 15..18, East patio doorway y: 44..47)
-    for x in range(6, 27):
-        if not (15 <= x <= 18):
-            place_solid(walls, x, 37, WINDOW_CAFE if x % 3 == 0 else WALL_WOOD)
-        place_solid(walls, x, 52, WALL_WOOD)
-    for y in range(37, 53):
-        place_solid(walls, 6, y, WALL_WOOD)
-        if not (44 <= y <= 47):
-            place_solid(walls, 26, y, WALL_WOOD)
+    # Cream rounded interior walls with wide 4-tile south grand entrance (x: 40..43, y: 18)
+    studio_openings = [(x, 18) for x in range(40, 44)]
+    draw_room_walls(33, 2, 18, 17, "cream", studio_openings)
+    # Decorative banners flanking the stage
+    furniture.set(35, 3, tid("house", 24, 20))
+    furniture.set(48, 3, tid("house", 24, 20))
 
-    # Cafe Booth 1 (Private Zone: x 8..14, y 39..44)
-    decor.box_3x3(8, 39, 7, 6, 10, 19, rpg)
-    place_solid(furniture, 11, 41, TABLE_ROUND)
-    furniture.set(10, 41, CHAIR_RIGHT)
-    furniture.set(12, 41, CHAIR_LEFT)
-    furniture.set(11, 40, CHAIR_DOWN)
-    furniture.set(11, 42, CHAIR_UP)
+    # Main Stage Podium Broadcast Zone (bounds: x 38..44, y 4..7)
+    decor.box_3x3(38, 4, 7, 4, "interior_floor", 11, 0)
+    place_solid(furniture, 41, 5, tid("elements", 10, 0))  # speaker podium desk
+    place_plant(38, 4)
+    place_plant(44, 4)
+    # Whiteboard / Pictionary station at (40..42, 8)
+    place_solid(furniture, 40, 8, tid("elements", 11, 1))
+    place_solid(furniture, 41, 8, tid("elements", 12, 1))
+    place_solid(furniture, 42, 8, tid("elements", 13, 1))
+    # Audience seating facing stage
+    for ax in (39, 40, 42, 43):
+        furniture.set(ax, 10, tid("elements", 5, 7))
 
-    # Cafe Booth 2 (Private Zone: x 18..24, y 39..44)
-    decor.box_3x3(18, 39, 7, 6, 10, 19, rpg)
-    place_solid(furniture, 21, 41, TABLE_ROUND)
-    furniture.set(20, 41, CHAIR_RIGHT)
-    furniture.set(22, 41, CHAIR_LEFT)
-    furniture.set(21, 40, CHAIR_DOWN)
-    furniture.set(21, 42, CHAIR_UP)
+    # Breakout Room A (Private Zone: x 34..39, y 12..16)
+    decor.box_3x3(34, 12, 6, 5, "interior_floor", 11, 6)
+    place_solid(furniture, 36, 14, tid("elements", 11, 1))
+    place_solid(furniture, 37, 14, tid("elements", 13, 1))
+    furniture.set(36, 13, tid("elements", 5, 7))
+    furniture.set(37, 13, tid("elements", 5, 7))
+    furniture.set(36, 15, tid("elements", 5, 7))
+    furniture.set(37, 15, tid("elements", 5, 7))
+    place_bookshelf(34, 12, wide=False)
 
-    # Espresso Counter Bar along south wall
-    place_solid(furniture, 9, 49, COUNTER_L)
-    for cx in range(10, 16):
-        place_solid(furniture, cx, 49, COUNTER_M)
-    place_solid(furniture, 16, 49, COUNTER_R)
-    canopy.set(11, 49, TEAPOT)
-    canopy.set(13, 49, COFFEE_CUP)
-    canopy.set(14, 49, COFFEE_CUP)
+    # Breakout Room B (Private Zone: x 43..48, y 12..16)
+    decor.box_3x3(43, 12, 6, 5, "interior_floor", 11, 6)
+    place_solid(furniture, 45, 14, tid("elements", 11, 1))
+    place_solid(furniture, 46, 14, tid("elements", 13, 1))
+    furniture.set(45, 13, tid("elements", 5, 7))
+    furniture.set(46, 13, tid("elements", 5, 7))
+    furniture.set(45, 15, tid("elements", 5, 7))
+    furniture.set(46, 15, tid("elements", 5, 7))
+    place_bookshelf(48, 12, wide=False)
 
-    # Grand Piano in Cafe corner
-    place_solid(furniture, 22, 48, PIANO_TL)
-    place_solid(furniture, 23, 48, PIANO_TR)
-    place_solid(furniture, 22, 49, PIANO_BL)
-    place_solid(furniture, 23, 49, PIANO_BR)
-    place_solid(furniture, 7, 38, PLANT_B)
-    place_solid(furniture, 25, 38, PLANT_B)
-
-    # Sunlit Outdoor Cafe Patio (x: 27..32, y: 41..50) + Connect 4 Table
-    ground.fill(27, 41, 6, 10, STONE_CREAM)
-    place_solid(furniture, 28, 45, GAME_TBL_ORANGE_L)
-    place_solid(furniture, 29, 45, GAME_TBL_ORANGE_M)
-    place_solid(furniture, 30, 45, GAME_TBL_ORANGE_R)
-    furniture.set(29, 44, CHAIR_DOWN)
-    furniture.set(29, 46, CHAIR_UP)
+    # Studio wall bookshelves
+    place_bookshelf(35, 5, wide=True)
+    place_bookshelf(46, 5, wide=True)
 
     # ============================================================
-    # 7. ARCADE PAVILION (S-Center: x 42..55, y 40..51)
+    # 7. COZY CORNER CAFE & SUNLIT PATIO (SW: x 2..20, y 22..36)
     # ============================================================
-    ground.fill(42, 40, 14, 11, WOOD_DARK_A)
-    decor.box_3x3(43, 41, 12, 9, 10, 10, rpg)  # cozy green pavilion courtyard carpet
+    # Warm golden hardwood interior (x: 3..17, y: 23..35)
+    ground.box_3x3(3, 23, 15, 13, "interior_floor", 0, 6)
+    for y in range(23, 36):
+        for x in range(3, 18):
+            decor.set(x, y, 0)
 
-    # Tic-Tac-Toe Game Table at (46, 44)
-    place_solid(furniture, 45, 44, GAME_TBL_GREEN_L)
-    place_solid(furniture, 46, 44, GAME_TBL_GREEN_M)
-    place_solid(furniture, 47, 44, GAME_TBL_GREEN_R)
-    furniture.set(46, 43, CHAIR_DOWN)
-    furniture.set(46, 45, CHAIR_UP)
+    # Terracotta walls with wide North entrance (x: 9..12, y: 23) & East patio doorway (x: 17, y: 29..31)
+    cafe_openings = [(x, 23) for x in range(9, 13)] + [(17, y) for y in range(29, 32)]
+    draw_room_walls(3, 23, 15, 13, "terracotta", cafe_openings)
+    # Hanging curtains along top wall
+    furniture.set(5, 23, tid("elements", 9, 9))
+    furniture.set(14, 23, tid("elements", 9, 9))
 
-    # Courtyard Sketch / Pictionary Table at (52, 44)
-    place_solid(furniture, 51, 44, WHITEBOARD_L)
-    place_solid(furniture, 52, 44, WHITEBOARD_M)
-    place_solid(furniture, 53, 44, WHITEBOARD_R)
-    furniture.set(52, 46, CHAIR_UP)
+    # Cafe Booth 1 (Private Zone: x 4..9, y 24..28)
+    decor.box_3x3(4, 24, 6, 5, "interior_floor", 11, 0)
+    place_solid(furniture, 6, 26, tid("elements", 11, 1))
+    place_solid(furniture, 7, 26, tid("elements", 13, 1))
+    furniture.set(6, 25, tid("elements", 5, 7))
+    furniture.set(7, 25, tid("elements", 5, 7))
+    furniture.set(6, 27, tid("elements", 5, 7))
+    furniture.set(7, 27, tid("elements", 5, 7))
 
-    # Corner plants framing the pavilion
-    for px, py in [(42, 40), (55, 40), (42, 50), (55, 50)]:
-        place_solid(furniture, px, py, PLANT_A)
+    # Cafe Booth 2 (Private Zone: x 11..16, y 24..28)
+    decor.box_3x3(11, 24, 6, 5, "interior_floor", 11, 0)
+    place_solid(furniture, 13, 26, tid("elements", 11, 1))
+    place_solid(furniture, 14, 26, tid("elements", 13, 1))
+    furniture.set(13, 25, tid("elements", 5, 7))
+    furniture.set(14, 25, tid("elements", 5, 7))
+    furniture.set(13, 27, tid("elements", 5, 7))
+    furniture.set(14, 27, tid("elements", 5, 7))
+
+    # Cozy Tea & Espresso Counter along south wall (x: 5..11, y: 33)
+    for cx in range(5, 12):
+        place_solid(furniture, cx, 33, tid("elements", 2 + (cx % 3), 10))
+    canopy.set(7, 33, tid("house", 31, 10))   # tea pot
+    canopy.set(9, 33, tid("house", 32, 10))   # kettle
+    place_bookshelf(14, 33, wide=True)
+    place_plant(4, 32)
+
+    # Sunlit Outdoor Cobblestone Patio (x: 18..21, y: 27..34) + Connect 4 Table
+    ground.box_3x3(18, 27, 4, 8, "interior_floor", 0, 12)
+    for y in range(27, 35):
+        for x in range(18, 22):
+            decor.set(x, y, 0)
+    # Market awning above patio
+    canopy.set(18, 27, tid("house", 16, 16))
+    canopy.set(19, 27, tid("house", 17, 16))
+    canopy.set(20, 27, tid("house", 18, 16))
+    place_solid(furniture, 19, 30, tid("elements", 12, 1))  # Connect 4 table
+    furniture.set(19, 29, tid("elements", 5, 7))
+    furniture.set(19, 31, tid("elements", 5, 7))
 
     # ============================================================
-    # 8. WATERFRONT BOARDWALK & OCEAN PIER (SE: x 58..75, y 45..56)
+    # 8. ARCADE COURTYARD PAVILION (S-Center: x 22..33, y 26..35)
     # ============================================================
-    # Wooden pier jutting out over the ocean water (clear water collision on pier!)
-    for y in range(46, 51):
-        for x in range(58, 70):
-            ground.set(x, y, WOOD_PLANK)
+    ground.box_3x3(22, 26, 12, 10, "interior_floor", 11, 6)
+    for y in range(26, 36):
+        for x in range(22, 34):
+            decor.set(x, y, 0)
+
+    # Decorative corner lanterns, bookshelves & festival banners
+    place_lantern(22, 26)
+    place_lantern(33, 26)
+    place_plant(22, 35)
+    place_plant(33, 35)
+    place_plant(27, 35)
+    place_plant(28, 35)
+    furniture.set(27, 26, tid("house", 26, 20))
+    furniture.set(28, 26, tid("house", 27, 20))
+    decor.box_3x3(23, 28, 5, 5, "interior_floor", 11, 0)
+    decor.box_3x3(28, 28, 5, 5, "interior_floor", 11, 0)
+
+    # Tic-Tac-Toe Table at (25, 30)
+    place_solid(furniture, 24, 30, tid("elements", 11, 1))
+    place_solid(furniture, 25, 30, tid("elements", 12, 1))
+    place_solid(furniture, 26, 30, tid("elements", 13, 1))
+    furniture.set(25, 29, tid("elements", 5, 7))
+    furniture.set(25, 31, tid("elements", 5, 7))
+
+    # Courtyard Sketch / Pictionary Board at (30, 30)
+    place_solid(furniture, 29, 30, tid("elements", 11, 1))
+    place_solid(furniture, 30, 30, tid("elements", 12, 1))
+    place_solid(furniture, 31, 30, tid("elements", 13, 1))
+    furniture.set(30, 29, tid("elements", 5, 7))
+    furniture.set(30, 31, tid("elements", 5, 7))
+
+    # ============================================================
+    # 9. WATERFRONT BOARDWALK & OCEAN PIER (SE: x 35..48, y 28..35)
+    # ============================================================
+    # Wooden boardwalk approach across sand to pier (x: 35..40, y: 30..32)
+    ground.box_3x3(35, 30, 6, 3, "water", 0, 12)
+    for y in range(30, 33):
+        for x in range(35, 41):
             collision.set(x, y, 0)
+            decor.set(x, y, 0)
 
-    # Pier End Lounge Deck (Private Zone: x 64..73, y 50..55)
-    for y in range(50, 56):
-        for x in range(64, 74):
-            ground.set(x, y, WOOD_FLOOR_A if (x + y) % 2 == 0 else WOOD_FLOOR_B)
+    # Pier End Lounge Deck (Private Zone: x 40..47, y 29..34)
+    ground.box_3x3(40, 29, 8, 6, "water", 0, 12)
+    for y in range(29, 35):
+        for x in range(40, 48):
             collision.set(x, y, 0)
-    decor.box_3x3(65, 51, 8, 4, 10, 22, rpg)  # coastal teal deck rug
+            decor.set(x, y, 0)
+    decor.box_3x3(41, 30, 6, 4, "interior_floor", 11, 0)  # warm sunlit deck rug
 
-    # Pier railings on the north edge of walkway
-    for x in range(60, 70):
-        place_solid(walls, x, 46, FENCE_H)
-    place_solid(walls, 73, 50, FENCE_POST)
-    place_solid(walls, 73, 55, FENCE_POST)
+    # Boardwalk RPS Showdown Table at (44, 32)
+    place_solid(furniture, 43, 32, tid("elements", 11, 1))
+    place_solid(furniture, 44, 32, tid("elements", 12, 1))
+    place_solid(furniture, 45, 32, tid("elements", 13, 1))
+    furniture.set(44, 31, tid("elements", 5, 7))
+    furniture.set(44, 33, tid("elements", 5, 7))
+    place_lantern(40, 29)
+    place_lantern(47, 29)
 
-    # Boardwalk RPS Showdown Table at (69, 52)
-    place_solid(furniture, 68, 52, GAME_TBL_ORANGE_L)
-    place_solid(furniture, 69, 52, GAME_TBL_ORANGE_M)
-    place_solid(furniture, 70, 52, GAME_TBL_ORANGE_R)
-    furniture.set(69, 51, CHAIR_DOWN)
-    furniture.set(69, 53, CHAIR_UP)
+    # Charming wooden rowboat moored beside the ocean pier!
+    furniture.set(49, 31, tid("water", 26, 0))
+    furniture.set(50, 31, tid("water", 27, 0))
 
-    # Moored rowboat floating next to the pier
-    furniture.set(75, 51, BOAT)
-
-    # Perimeter coastal trees framing outer edges
-    for tx, ty, kind in [
-        (3, 30, 0), (4, 34, 2), (3, 44, 1), (4, 55, 0),
-        (14, 56, 2), (24, 56, 0), (35, 55, 1), (45, 55, 2),
-        (76, 27, 0), (74, 31, 1), (77, 34, 2),
-    ]:
-        place_tree(tx, ty, kind)
+    # Lush perimeter trees framing southern & western borders so there is zero barren edge
+    place_big_tree(1, 36, "green")
+    place_med_tree(35, 25, "sakura")
+    place_med_tree(49, 22, "green")
+    place_med_tree(19, 36, "green")
+    place_med_tree(35, 36, "pine")
 
     # ============================================================
     # Assemble Tiled JSON v1.10 Structure
@@ -485,6 +475,24 @@ def build_map() -> dict:
             "data": grid.data,
         }
 
+    tilesets_json = []
+    for name, filename, cols, rows in TILESET_SPECS:
+        tilesets_json.append(
+            {
+                "columns": cols,
+                "firstgid": FIRST_GIDS[name],
+                "image": f"../tilesets/{filename}",
+                "imageheight": rows * TILE,
+                "imagewidth": cols * TILE,
+                "margin": 0,
+                "name": name,
+                "spacing": 0,
+                "tilecount": cols * rows,
+                "tileheight": TILE,
+                "tilewidth": TILE,
+            }
+        )
+
     return {
         "compressionlevel": -1,
         "height": H,
@@ -499,34 +507,7 @@ def build_map() -> dict:
         "version": "1.10",
         "nextlayerid": 7,
         "nextobjectid": 1,
-        "tilesets": [
-            {
-                "columns": RPG_COLS,
-                "firstgid": RPG_FIRST,
-                "image": "../tilesets/roguelike_rpg.png",
-                "imageheight": 526,
-                "imagewidth": 968,
-                "margin": 0,
-                "name": "roguelike_rpg",
-                "spacing": 1,
-                "tilecount": RPG_COLS * RPG_ROWS,
-                "tileheight": TILE,
-                "tilewidth": TILE,
-            },
-            {
-                "columns": IND_COLS,
-                "firstgid": IND_FIRST,
-                "image": "../tilesets/roguelike_indoors.png",
-                "imageheight": 305,
-                "imagewidth": 457,
-                "margin": 0,
-                "name": "roguelike_indoors",
-                "spacing": 1,
-                "tilecount": IND_COLS * IND_ROWS,
-                "tileheight": TILE,
-                "tilewidth": TILE,
-            },
-        ],
+        "tilesets": tilesets_json,
         "layers": [
             make_tile_layer(1, "ground", ground),
             make_tile_layer(2, "decor", decor),
@@ -538,26 +519,25 @@ def build_map() -> dict:
     }
 
 
-def render_preview(map_data: dict, tilesets_dir: Path, out_path: Path) -> None:
-    rpg_im = Image.open(tilesets_dir / "roguelike_rpg.png").convert("RGBA")
-    ind_im = Image.open(tilesets_dir / "roguelike_indoors.png").convert("RGBA")
-
-    canvas = Image.new("RGBA", (W * TILE, H * TILE), (40, 50, 60, 255))
+def render_preview(map_data: dict, tilesets_dir: Path, out_path: Path, scale: int = 2) -> None:
+    images = {
+        name: Image.open(tilesets_dir / filename).convert("RGBA")
+        for name, filename, _, _ in TILESET_SPECS
+    }
+    ordered = sorted(TILESET_SPECS, key=lambda s: FIRST_GIDS[s[0]], reverse=True)
+    canvas = Image.new("RGBA", (W * TILE, H * TILE), (24, 32, 42, 255))
 
     def get_tile(gid: int) -> Image.Image | None:
         if gid <= 0:
             return None
-        if gid < IND_FIRST:
-            idx = gid - RPG_FIRST
-            c = idx % RPG_COLS
-            r = idx // RPG_COLS
-            x0, y0 = c * (TILE + 1), r * (TILE + 1)
-            return rpg_im.crop((x0, y0, x0 + TILE, y0 + TILE))
-        idx = gid - IND_FIRST
-        c = idx % IND_COLS
-        r = idx // IND_COLS
-        x0, y0 = c * (TILE + 1), r * (TILE + 1)
-        return ind_im.crop((x0, y0, x0 + TILE, y0 + TILE))
+        for name, _, cols, _ in ordered:
+            fg = FIRST_GIDS[name]
+            if gid >= fg:
+                idx = gid - fg
+                c = idx % cols
+                r = idx // cols
+                return images[name].crop((c * TILE, r * TILE, (c + 1) * TILE, (r + 1) * TILE))
+        return None
 
     for layer in map_data["layers"]:
         if not layer["visible"]:
@@ -567,10 +547,12 @@ def render_preview(map_data: dict, tilesets_dir: Path, out_path: Path) -> None:
             for x in range(W):
                 gid = data[y * W + x]
                 if gid:
-                    tile = get_tile(gid)
-                    if tile:
-                        canvas.alpha_composite(tile, (x * TILE, y * TILE))
+                    t = get_tile(gid)
+                    if t:
+                        canvas.alpha_composite(t, (x * TILE, y * TILE))
 
+    if scale > 1:
+        canvas = canvas.resize((canvas.width * scale, canvas.height * scale), Image.NEAREST)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path)
     print(f"Rendered map preview: {out_path} ({canvas.size})")
@@ -594,6 +576,7 @@ def main() -> None:
             map_data,
             repo_root / "apps/web/public/assets/tilesets",
             Path(args.preview),
+            scale=2,
         )
 
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { BIOME_BOOKMARKS } from '@townsquare/shared';
-import { Compass, Ghost, MapPin, Radio, Shield, Sparkles } from 'lucide-react';
+import { AVATAR_ROSTER, BIOME_BOOKMARKS } from '@townsquare/shared';
+import { Compass, Ghost, MapPin, Radio, Shield, Sparkles, User } from 'lucide-react';
 import { createWorldGame, type WorldController } from './game/createGame.js';
 import type { WorldHudSnapshot } from './game/WorldScene.js';
 
@@ -14,9 +14,10 @@ export default function App() {
     biome: 'plaza',
     zone: null,
     nearbyInteractable: null,
-    tileX: 40,
-    tileY: 32,
+    tileX: 25,
+    tileY: 21,
     ghostWalk: false,
+    avatarId: AVATAR_ROSTER[0].id,
   });
 
   useEffect(() => {
@@ -33,6 +34,8 @@ export default function App() {
   }, []);
 
   const currentBiome = BIOME_BOOKMARKS.find((b) => b.id === hud.biome) ?? BIOME_BOOKMARKS[0];
+  const currentAvatarIndex = AVATAR_ROSTER.findIndex((a) => a.id === hud.avatarId);
+  const currentAvatar = AVATAR_ROSTER[currentAvatarIndex] ?? AVATAR_ROSTER[0];
 
   const handleZoom = (nextZoom: number) => {
     setZoom(nextZoom);
@@ -45,6 +48,11 @@ export default function App() {
 
   const handleGhostToggle = () => {
     controllerRef.current?.scene.toggleGhostWalk();
+  };
+
+  const handleCycleAvatar = () => {
+    const next = AVATAR_ROSTER[(currentAvatarIndex + 1) % AVATAR_ROSTER.length];
+    controllerRef.current?.scene.setAvatar(next.id);
   };
 
   return (
@@ -81,8 +89,18 @@ export default function App() {
         )}
       </div>
 
-      {/* Top-right view controls */}
+      {/* Top-right view & avatar controls */}
       <div className="fixed top-4 right-4 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleCycleAvatar}
+          title="Switch character avatar"
+          className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/85 px-3 py-2 text-xs font-medium text-slate-200 shadow-md backdrop-blur-md transition hover:bg-slate-800/90"
+        >
+          <User className="h-3.5 w-3.5 text-amber-400" />
+          <span>{currentAvatar.label}</span>
+        </button>
+
         <button
           type="button"
           onClick={handleGhostToggle}
