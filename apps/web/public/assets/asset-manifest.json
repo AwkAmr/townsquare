@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "art_direction_brief": "docs/ART_DIRECTION.md",
+  "assets": [
+    {
+      "id": "kenney-roguelike-rpg",
+      "role": "Primary exterior terrain, water, beach, plaza, foliage, walls, and roofs tileset",
+      "path": "apps/web/public/assets/tilesets/roguelike_rpg.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "968x526",
+        "tile_size": "16x16",
+        "spacing": 1,
+        "margin": 0,
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "source": {
+        "kind": "licensed-pack",
+        "url_or_tool": "https://kenney.nl/assets/roguelike-rpg-pack",
+        "creator": "Kenney",
+        "license": "CC0-1.0",
+        "attribution": "Kenney (www.kenney.nl) - CC0 1.0 Universal Public Domain"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true
+      }
+    },
+    {
+      "id": "kenney-roguelike-indoors",
+      "role": "Interior furniture, cafe booths, conference tables, rugs, plants, and game tables tileset",
+      "path": "apps/web/public/assets/tilesets/roguelike_indoors.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "457x305",
+        "tile_size": "16x16",
+        "spacing": 1,
+        "margin": 0,
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "source": {
+        "kind": "licensed-pack",
+        "url_or_tool": "https://kenney.nl/assets/roguelike-indoors",
+        "creator": "Kenney",
+        "license": "CC0-1.0",
+        "attribution": "Kenney (www.kenney.nl) - CC0 1.0 Universal Public Domain"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true
+      }
+    },
+    {
+      "id": "kenney-rpg-urban-pack",
+      "role": "4-directional animated 16x16 avatar sprites (6 character variants, 3 walk frames each)",
+      "path": "apps/web/public/assets/tilesets/rpg_urban_packed.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "432x288",
+        "tile_size": "16x16",
+        "spacing": 0,
+        "margin": 0,
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "source": {
+        "kind": "licensed-pack",
+        "url_or_tool": "https://kenney.nl/assets/rpg-urban-pack",
+        "creator": "Kenney",
+        "license": "CC0-1.0",
+        "attribution": "Kenney (www.kenney.nl) - CC0 1.0 Universal Public Domain"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true
+      }
+    }
+  ]
+}
