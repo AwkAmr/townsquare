@@ -415,13 +415,14 @@ def build_map() -> dict:
     place_outdoor_walls(33, 2, 18, 17, "stone", studio_openings)
 
     # Main Stage Podium Broadcast Zone (bounds: x 38..45, y 4..7)
+    # Use even tile widths (2-tile podium 41..42, 4-tile board 40..43) so visuals & tile collision match 1:1
     decor.box_3x3(38, 4, 8, 4, "interior_floor", 11, 0)
-    add_prop("podium-desk", "elements", 41, 5, [[(10, 0)]], solid_cells=[(0, 0)], offset_x_px=8, sort_y_offset_px=-2)
+    add_prop("podium-desk", "house", 41, 5, [[(17, 18), (19, 18)]], solid_cells=[(0, 0), (1, 0)], sort_y_offset_px=-2)
     place_plant(38, 4)
     place_plant(45, 4)
 
-    # Whiteboard / Sketch station centered at (40..42, 8) + symmetrical audience benches
-    add_prop("studio-board", "elements", 40, 8, [[(11, 1), (12, 1), (13, 1)]], solid_cells=[(0, 0), (1, 0), (2, 0)], offset_x_px=8, sort_y_offset_px=-2)
+    # Whiteboard / Sketch station (4 tiles wide: 40..43, y=8) + symmetrical audience benches
+    add_prop("studio-board", "elements", 40, 8, [[(11, 1), (12, 1), (12, 1), (13, 1)]], solid_cells=[(0, 0), (1, 0), (2, 0), (3, 0)], sort_y_offset_px=-2)
     add_prop("aud-bench-l", "house", 38, 10, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
     add_prop("aud-bench-r", "house", 44, 10, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
 
