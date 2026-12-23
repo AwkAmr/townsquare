@@ -173,9 +173,9 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // Warm subtle campfire flicker in Sakura Park (tile 11, 11)
+    // Warm subtle campfire flicker in Sakura Park (tile 10, 11)
     const fireGlow = this.add
-      .circle((11 + 0.5) * TILE_SIZE, (11 + 0.5) * TILE_SIZE, 16, 0xfb923c, 0.2)
+      .circle((10 + 0.5) * TILE_SIZE, (11 + 0.5) * TILE_SIZE, 16, 0xfb923c, 0.2)
       .setDepth(6);
     this.tweens.add({
       targets: fireGlow,
