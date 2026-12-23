@@ -174,13 +174,7 @@ def build_map() -> dict:
                 sort_y_offset_px=-2,
             )
 
-    def place_table_and_benches(
-        tx: int,
-        ty: int,
-        width: int = 3,
-        with_benches: bool = True,
-        offset_x_px: int = 0,
-    ) -> None:
+    def place_table_and_benches(tx: int, ty: int, width: int = 3, with_benches: bool = True) -> None:
         """
         Clean shaded wooden table from house.png (17..19, 18) with symmetrical
         complete wooden benches (31..32, 19) above and below at equal visual spacing!
@@ -191,11 +185,12 @@ def build_map() -> dict:
         else:
             table_cells = [[(17, 18)] + [(18, 18)] * (width - 2) + [(19, 18)]]
             solid_t = [(i, 0) for i in range(width)]
-        add_prop("table", "house", tx, ty, table_cells, solid_cells=solid_t, offset_x_px=offset_x_px, sort_y_offset_px=-3)
+        add_prop("table", "house", tx, ty, table_cells, solid_cells=solid_t, sort_y_offset_px=-3)
 
         if with_benches:
-            # Dead-center the 2-tile bench under any table width, rendered cleanly under avatars.
-            ox = offset_x_px + ((width - 2) * TILE) // 2
+            # Dead-center the 2-tile bench under either 2-tile (ox=0) or 3-tile (ox=8px) tables,
+            # rendered cleanly under avatars (under_player=True) so sitting never Z-glitches.
+            ox = ((width - 2) * TILE) // 2
             add_prop("bench-top", "house", tx, ty - 1, [[(31, 19), (32, 19)]], solid_cells=None, offset_x_px=ox, offset_y_px=-1, under_player=True)
             add_prop("bench-bot", "house", tx, ty + 1, [[(31, 19), (32, 19)]], solid_cells=None, offset_x_px=ox, offset_y_px=1, under_player=True)
 
@@ -273,13 +268,13 @@ def build_map() -> dict:
     # so the T-junction blends seamlessly with zero overlapping seam edges!
     dirt_mask: set[tuple[int, int]] = set()
     for y in range(8, 14):
-        for x in range(7, 14):
+        for x in range(8, 15):
             dirt_mask.add((x, y))
     for y in range(13, 24):
-        for x in range(9, 12):
+        for x in range(10, 13):
             dirt_mask.add((x, y))
     for y in range(18, 21):
-        for x in range(9, 19):
+        for x in range(10, 19):
             dirt_mask.add((x, y))
 
     for x, y in dirt_mask:
@@ -330,10 +325,10 @@ def build_map() -> dict:
         for x in range(18, 34):
             decor.set(x, y, 0)
 
-    # Clean Stone Wishing-Well Fountain dead-centered in Plaza (x: 24..27, y: 18..20)
-    decor.box_3x3(24, 18, 4, 3, "interior_floor", 0, 12)  # cobblestone surround (4 tiles above, 4 below)
-    add_prop("plaza-well", "elements", 25, 18, [[(7, 1)], [(7, 2)]], solid_cells=[(0, 1)], sort_y_offset_px=-2)
-    add_prop("plaza-basin", "elements", 26, 19, [[(5, 0)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
+    # Clean Stone Wishing-Well Fountain in center of Plaza (ZERO grass discontinuity!)
+    decor.box_3x3(24, 17, 4, 3, "interior_floor", 0, 12)  # cobblestone surround
+    add_prop("plaza-well", "elements", 25, 17, [[(7, 1)], [(7, 2)]], solid_cells=[(0, 1)], sort_y_offset_px=-2)
+    add_prop("plaza-basin", "elements", 26, 18, [[(5, 0)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
 
     # Town Notice Board at (25, 15) + Welcome Signpost at (26, 15)
     add_prop("notice-board", "elements", 25, 15, [[(1, 2)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
@@ -361,11 +356,12 @@ def build_map() -> dict:
     decor.set(3, 3, tid("water", 11, 3))
     decor.set(5, 4, tid("water", 11, 4))
 
-    # Campfire Grove Private Zone (bounds: x 7..13, y 8..13 - dead-centered on x=10!)
-    add_prop("campfire", "elements", 10, 11, [[(4, 1)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
-    for sx, sy in [(8, 11), (12, 11), (10, 9), (10, 13)]:
+    # Campfire Grove Private Zone (bounds: x 8..14, y 8..13 - dirt already autotiled above)
+    add_prop("campfire", "elements", 11, 11, [[(4, 1)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
+    # Symmetrical tree-stump seats around the campfire (under_player=True so sitting never glitches)
+    for sx, sy in [(9, 11), (13, 11), (11, 9), (11, 13)]:
         add_prop("stump-seat", "nature", sx, sy, [[(4, 8)]], solid_cells=None, under_player=True)
-    add_prop("firewood", "nature", 12, 9, [[(5, 8)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
+    add_prop("firewood", "nature", 13, 9, [[(5, 8)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
 
     # Lush Sakura, Emerald & Autumn 3x3 trees framing the park
     place_big_tree(9, 4, "sakura")
@@ -418,7 +414,7 @@ def build_map() -> dict:
     studio_openings = [(x, 18) for x in range(40, 44)]
     place_outdoor_walls(33, 2, 18, 17, "stone", studio_openings)
 
-    # Main Stage Podium Broadcast Zone (bounds: x 38..45, y 4..7 -> exact 4-tile margin left & right)
+    # Main Stage Podium Broadcast Zone (bounds: x 38..45, y 4..7)
     decor.box_3x3(38, 4, 8, 4, "interior_floor", 11, 0)
     add_prop("podium-desk", "elements", 41, 5, [[(10, 0)]], solid_cells=[(0, 0)], offset_x_px=8, sort_y_offset_px=-2)
     place_plant(38, 4)
@@ -429,17 +425,17 @@ def build_map() -> dict:
     add_prop("aud-bench-l", "house", 38, 10, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
     add_prop("aud-bench-r", "house", 44, 10, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
 
-    # Breakout Room A (Private Zone: x 34..39, y 12..16 -> flush with left wall, 4-tile center aisle 40..43)
+    # Breakout Room A (Private Zone: x 34..39, y 12..16)
     decor.box_3x3(34, 12, 6, 5, "interior_floor", 11, 6)
     place_table_and_benches(36, 14, width=2, with_benches=True)
     place_bookshelf(34, 13, wide=False)
 
-    # Breakout Room B (Private Zone: x 44..49, y 12..16 -> exact mirror of Breakout Room A!)
+    # Breakout Room B (Private Zone: x 44..49, y 12..16 - mirrored cleanly to right wall)
     decor.box_3x3(44, 12, 6, 5, "interior_floor", 11, 6)
     place_table_and_benches(46, 14, width=2, with_benches=True)
     place_bookshelf(49, 13, wide=False)
 
-    # Studio wall bookshelves (exact mirror: 1 tile from left wall 35..36, 1 tile from right wall 47..48)
+    # Studio wall bookshelves (mirrored left & right)
     place_bookshelf(35, 5, wide=True)
     place_bookshelf(47, 5, wide=True)
 
@@ -451,77 +447,78 @@ def build_map() -> dict:
         for x in range(3, 18):
             decor.set(x, y, 0)
 
-    # Warm timber walls with exact-centered North entrance (x: 9..11) & East patio doorway (y: 29..31)
-    cafe_openings = [(x, 23) for x in range(9, 12)] + [(17, y) for y in range(29, 32)]
+    # Warm timber walls with North entrance (x: 10..12) centered directly on the vertical dirt path!
+    cafe_openings = [(x, 23) for x in range(10, 13)] + [(17, y) for y in range(29, 32)]
     place_outdoor_walls(3, 23, 15, 13, "timber", cafe_openings)
 
-    # Cafe Booth 1 (Private Zone: x 4..9, y 24..28 -> table dead-center at 6..7)
+    # Cafe Booth 1 (Private Zone: x 4..9, y 24..28)
     decor.box_3x3(4, 24, 6, 5, "interior_floor", 11, 0)
     place_table_and_benches(6, 26, width=2, with_benches=True)
 
-    # Cafe Booth 2 (Private Zone: x 11..16, y 24..28 -> exact mirror, table dead-center at 13..14)
+    # Cafe Booth 2 (Private Zone: x 11..16, y 24..28)
     decor.box_3x3(11, 24, 6, 5, "interior_floor", 11, 0)
     place_table_and_benches(13, 26, width=2, with_benches=True)
 
-    # Symmetrical Espresso/Tea Counter centered along south wall (x: 7..13) flanked by corner plants & shelves
+    # Clean Espresso/Tea Counter Bar along south wall (proper left/mid/right caps!)
     counter_cells = [[(2, 10), (3, 10), (3, 10), (3, 10), (3, 10), (3, 10), (4, 10)]]
-    add_prop("cafe-counter", "elements", 7, 33, counter_cells, solid_cells=[(i, 0) for i in range(7)], sort_y_offset_px=-2)
-    add_prop("teapot", "house", 9, 33, [[(31, 10)]], solid_cells=None, offset_y_px=-3, sort_y_offset_px=2)
-    add_prop("kettle", "house", 11, 33, [[(32, 10)]], solid_cells=None, offset_y_px=-3, sort_y_offset_px=2)
-    place_plant(4, 33)
-    place_plant(16, 33)
-    place_bookshelf(5, 33, wide=False)
-    place_bookshelf(15, 33, wide=False)
+    add_prop("cafe-counter", "elements", 5, 33, counter_cells, solid_cells=[(i, 0) for i in range(7)], sort_y_offset_px=-2)
+    add_prop("teapot", "house", 7, 33, [[(31, 10)]], solid_cells=None, offset_y_px=-3, sort_y_offset_px=2)
+    add_prop("kettle", "house", 9, 33, [[(32, 10)]], solid_cells=None, offset_y_px=-3, sort_y_offset_px=2)
+    place_bookshelf(14, 33, wide=True)
+    place_plant(4, 32)
 
-    # Sunlit Outdoor Cobblestone Patio (x: 18..20, y 27..34 -> 3 tiles wide, everything centered!)
-    ground.box_3x3(18, 27, 3, 8, "interior_floor", 0, 12)
+    # Sunlit Outdoor Cobblestone Patio (x: 18..21, y 27..34) + Connect 4 Table
+    ground.box_3x3(18, 27, 4, 8, "interior_floor", 0, 12)
     for y in range(27, 35):
-        for x in range(18, 21):
+        for x in range(18, 22):
             decor.set(x, y, 0)
+    # Market awning canopy
     add_prop("patio-awning", "house", 18, 27, [[(16, 16), (17, 16), (18, 16)], [(16, 17), (17, 17), (18, 17)]], solid_cells=[(0, 1), (2, 1)], sort_y_offset_px=-6)
-    place_table_and_benches(18, 30, width=2, with_benches=True, offset_x_px=8)
+    place_table_and_benches(18, 30, width=2, with_benches=True)
 
     # ============================================================
-    # 8. ARCADE COURTYARD PAVILION (S-Center: x 21..30, y 26..35)
-    #    10 tiles wide, dead-centered on Plaza South Path (x: 24..27)!
+    # 8. ARCADE COURTYARD PAVILION (S-Center: x 22..33, y 26..35)
+    #    Clean outdoor cobblestone + wooden railing (NO indoor carpets!)
     # ============================================================
-    ground.box_3x3(21, 26, 10, 10, "interior_floor", 0, 12)
+    ground.box_3x3(22, 26, 12, 10, "interior_floor", 0, 12)
     for y in range(26, 36):
-        for x in range(21, 31):
+        for x in range(22, 34):
             decor.set(x, y, 0)
 
     arcade_openings = (
-        [(x, 26) for x in range(24, 28)]  # exact center (3 tiles left 21..23, 4 door 24..27, 3 right 28..30)
-        + [(21, y) for y in range(29, 32)]  # West opening to Cafe Patio
-        + [(30, y) for y in range(29, 32)]  # East opening to Beach & Pier
+        [(x, 26) for x in range(24, 28)]  # wide symmetrical North entrance aligned with Plaza path
+        + [(22, y) for y in range(29, 33)]  # West opening to Cafe Patio
+        + [(33, y) for y in range(29, 33)]  # East opening to Beach & Pier
     )
-    place_outdoor_walls(21, 26, 10, 10, "rail", arcade_openings)
-    place_lantern(22, 27)
-    place_lantern(29, 27)
-    place_plant(22, 34)
-    place_plant(29, 34)
+    place_outdoor_walls(22, 26, 12, 10, "rail", arcade_openings)
+    place_lantern(23, 27)
+    place_lantern(32, 27)
+    place_plant(23, 34)
+    place_plant(32, 34)
 
-    # Symmetrical game tables inside 8-tile interior (22..29): 1 gap, 2 table, 2 aisle, 2 table, 1 gap!
-    place_table_and_benches(23, 30, width=2, with_benches=True)
-    place_table_and_benches(27, 30, width=2, with_benches=True)
+    # Tic-Tac-Toe Table at (24..26, 30) and Sketch Table at (29..31, 30)
+    place_table_and_benches(24, 30, width=3, with_benches=True)
+    place_table_and_benches(29, 30, width=3, with_benches=True)
 
     # ============================================================
-    # 9. WATERFRONT BOARDWALK & OCEAN PIER (SE: x 34..48, y 29..35)
+    # 9. WATERFRONT BOARDWALK & OCEAN PIER (SE: x 35..48, y 28..35)
+    #    Pure sunlit timber planks (NO indoor carpet!)
     # ============================================================
-    ground.box_3x3(34, 30, 7, 3, "water", 0, 12)
+    ground.box_3x3(35, 30, 6, 3, "water", 0, 12)
     for y in range(30, 33):
-        for x in range(34, 41):
+        for x in range(35, 41):
             collision.set(x, y, 0)
             decor.set(x, y, 0)
 
-    # Pier End Lounge Deck (Private Zone: x 40..47, y 29..35 -> 8x7, table dead-centered at 43..44, y=32!)
-    ground.box_3x3(40, 29, 8, 7, "water", 0, 12)
-    for y in range(29, 36):
+    # Pier End Lounge Deck (Private Zone: x 40..47, y 29..34)
+    ground.box_3x3(40, 29, 8, 6, "water", 0, 12)
+    for y in range(29, 35):
         for x in range(40, 48):
             collision.set(x, y, 0)
             decor.set(x, y, 0)
 
-    place_table_and_benches(43, 32, width=2, with_benches=True)
+    # Boardwalk RPS Showdown Table at (43..45, 32)
+    place_table_and_benches(43, 32, width=3, with_benches=True)
     place_lantern(40, 29)
     place_lantern(47, 29)
 
