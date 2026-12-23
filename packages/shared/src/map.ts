@@ -53,8 +53,8 @@ export const MapInteractableSchema = z.object({
   label: z.string().min(1),
   kind: InteractableKindSchema,
   biome: BiomeIdSchema,
-  tileX: z.number().int().nonnegative(),
-  tileY: z.number().int().nonnegative(),
+  tileX: z.number().nonnegative(),
+  tileY: z.number().nonnegative(),
   radiusTiles: z.number().positive().default(2.2),
 });
 export type MapInteractable = z.infer<typeof MapInteractableSchema>;
@@ -230,17 +230,17 @@ export const MAP_INTERACTABLES: MapInteractable[] = [
     label: 'Speaker Podium',
     kind: 'podium',
     biome: 'studio',
-    tileX: 41,
-    tileY: 6,
-    radiusTiles: 2.0,
+    tileX: 41.5,
+    tileY: 5,
+    radiusTiles: 2.2,
   },
   {
     id: 'station-studio-whiteboard',
     label: 'Studio Whiteboard & Pictionary',
     kind: 'minigame_pictionary',
     biome: 'studio',
-    tileX: 41,
-    tileY: 9,
+    tileX: 41.5,
+    tileY: 8,
     radiusTiles: 2.2,
   },
   {

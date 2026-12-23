@@ -104,11 +104,32 @@ def build_map() -> dict:
         nonlocal next_obj_id
         rows = len(cells)
         cols = max((len(r) for r in cells), default=0)
+        solid_rects: list[dict] = []
         if solid_cells:
-            for dx, dy in solid_cells:
-                collision.set(tile_x + dx, tile_y + dy, 1)
+            if offset_x_px == 0 and offset_y_px == 0:
+                for dx, dy in solid_cells:
+                    collision.set(tile_x + dx, tile_y + dy, 1)
+            else:
+                for dx, dy in solid_cells:
+                    solid_rects.append(
+                        {
+                            "x": (tile_x + dx) * TILE + offset_x_px,
+                            "y": (tile_y + dy) * TILE + offset_y_px,
+                            "w": TILE,
+                            "h": TILE,
+                        }
+                    )
 
         sort_y = -1 if under_player else (tile_y + rows) * TILE + offset_y_px + sort_y_offset_px
+        prop_entries = [
+            {"name": "sheet", "type": "string", "value": sheet},
+            {"name": "sortY", "type": "int", "value": sort_y},
+            {"name": "cells", "type": "string", "value": json.dumps(cells, separators=(",", ":"))},
+        ]
+        if solid_rects:
+            prop_entries.append(
+                {"name": "solidRects", "type": "string", "value": json.dumps(solid_rects, separators=(",", ":"))}
+            )
         props.append(
             {
                 "id": next_obj_id,
@@ -118,11 +139,7 @@ def build_map() -> dict:
                 "y": tile_y * TILE + offset_y_px,
                 "width": cols * TILE,
                 "height": rows * TILE,
-                "properties": [
-                    {"name": "sheet", "type": "string", "value": sheet},
-                    {"name": "sortY", "type": "int", "value": sort_y},
-                    {"name": "cells", "type": "string", "value": json.dumps(cells, separators=(",", ":"))},
-                ],
+                "properties": prop_entries,
             }
         )
         next_obj_id += 1
@@ -415,14 +432,13 @@ def build_map() -> dict:
     place_outdoor_walls(33, 2, 18, 17, "stone", studio_openings)
 
     # Main Stage Podium Broadcast Zone (bounds: x 38..45, y 4..7)
-    # Use even tile widths (2-tile podium 41..42, 4-tile board 40..43) so visuals & tile collision match 1:1
     decor.box_3x3(38, 4, 8, 4, "interior_floor", 11, 0)
-    add_prop("podium-desk", "house", 41, 5, [[(17, 18), (19, 18)]], solid_cells=[(0, 0), (1, 0)], sort_y_offset_px=-2)
+    add_prop("podium-desk", "elements", 41, 5, [[(10, 0)]], solid_cells=[(0, 0)], offset_x_px=8, sort_y_offset_px=-2)
     place_plant(38, 4)
     place_plant(45, 4)
 
-    # Whiteboard / Sketch station (4 tiles wide: 40..43, y=8) + symmetrical audience benches
-    add_prop("studio-board", "elements", 40, 8, [[(11, 1), (12, 1), (12, 1), (13, 1)]], solid_cells=[(0, 0), (1, 0), (2, 0), (3, 0)], sort_y_offset_px=-2)
+    # Whiteboard / Sketch station centered at (40..42, 8) + symmetrical audience benches
+    add_prop("studio-board", "elements", 40, 8, [[(11, 1), (12, 1), (13, 1)]], solid_cells=[(0, 0), (1, 0), (2, 0)], offset_x_px=8, sort_y_offset_px=-2)
     add_prop("aud-bench-l", "house", 38, 10, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
     add_prop("aud-bench-r", "house", 44, 10, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
 

@@ -68,6 +68,7 @@ interface TiledPropProperty {
 export class WorldScene extends Phaser.Scene {
   private callbacks: WorldSceneCallbacks;
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private propColliders: { x: number; y: number; w: number; h: number }[] = [];
   private player!: Phaser.GameObjects.Sprite;
   private playerShadow!: Phaser.GameObjects.Ellipse;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -139,6 +140,11 @@ export class WorldScene extends Phaser.Scene {
         if (!sheet || !cellsRaw) continue;
 
         const cells = JSON.parse(cellsRaw) as (readonly [number, number] | null)[][];
+        const solidRectsRaw = props.find((p) => p.name === 'solidRects')?.value as string | undefined;
+        if (solidRectsRaw) {
+          const rects = JSON.parse(solidRectsRaw) as { x: number; y: number; w: number; h: number }[];
+          this.propColliders.push(...rects);
+        }
         const cols = TILESET_COLS[sheet];
         const container = this.add.container(obj.x ?? 0, obj.y ?? 0);
         // Walkable seats (sortY < 0) always render below avatars so sitting never Z-glitches
@@ -303,11 +309,18 @@ export class WorldScene extends Phaser.Scene {
       [4, 6],
     ];
     for (const [ox, oy] of offsets) {
-      const tx = Math.floor((worldX + ox) / TILE_SIZE);
-      const ty = Math.floor((worldY + oy) / TILE_SIZE);
+      const px = worldX + ox;
+      const py = worldY + oy;
+      const tx = Math.floor(px / TILE_SIZE);
+      const ty = Math.floor(py / TILE_SIZE);
       const tile = this.collisionLayer.getTileAt(tx, ty);
       if (tile && tile.index > 0) {
         return false;
+      }
+      for (const rect of this.propColliders) {
+        if (px >= rect.x && px < rect.x + rect.w && py >= rect.y && py < rect.y + rect.h) {
+          return false;
+        }
       }
     }
     return true;

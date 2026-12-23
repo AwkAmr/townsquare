@@ -43,7 +43,7 @@ describe('shared map metadata and helpers', () => {
   });
 
   it('finds closest interactable within radius', () => {
-    const podium = findNearbyInteractable(41, 7);
+    const podium = findNearbyInteractable(41, 6);
     expect(podium?.id).toBe('station-stage-podium');
     expect(findNearbyInteractable(0, 0)).toBeNull();
     expect(MAP_INTERACTABLES.length).toBeGreaterThanOrEqual(6);
