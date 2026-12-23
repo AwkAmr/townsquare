@@ -245,10 +245,10 @@ export const MAP_INTERACTABLES: MapInteractable[] = [
   },
   {
     id: 'station-cafe-connect4',
-    label: 'Patio Connect 4 Table',
+    label: 'Cafe Connect 4 Table',
     kind: 'minigame_connect4',
     biome: 'cafe',
-    tileX: 19,
+    tileX: 10,
     tileY: 30,
     radiusTiles: 2.2,
   },

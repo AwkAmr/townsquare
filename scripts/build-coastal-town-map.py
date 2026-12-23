@@ -467,14 +467,16 @@ def build_map() -> dict:
     place_bookshelf(14, 33, wide=True)
     place_plant(4, 32)
 
-    # Sunlit Outdoor Cobblestone Patio (x: 18..21, y 27..34) + Connect 4 Table
-    ground.box_3x3(18, 27, 4, 8, "interior_floor", 0, 12)
-    for y in range(27, 35):
+    # Cozy Connect 4 lounge table inside the Cafe (plenty of walking room on all 4 sides)
+    place_table_and_benches(10, 30, width=2, with_benches=True)
+
+    # Clean, unobstructed cobblestone breezeway connecting Corner Cafe to Arcade Courtyard
+    ground.box_3x3(18, 29, 4, 4, "interior_floor", 0, 12)
+    for y in range(29, 33):
         for x in range(18, 22):
             decor.set(x, y, 0)
-    # Market awning canopy
-    add_prop("patio-awning", "house", 18, 27, [[(16, 16), (17, 16), (18, 16)], [(16, 17), (17, 17), (18, 17)]], solid_cells=[(0, 1), (2, 1)], sort_y_offset_px=-6)
-    place_table_and_benches(18, 30, width=2, with_benches=True)
+    place_plant(19, 28)
+    place_plant(20, 33)
 
     # ============================================================
     # 8. ARCADE COURTYARD PAVILION (S-Center: x 22..33, y 26..35)
