@@ -37,10 +37,20 @@ const TILESET_KEYS = [
   'elements',
   'floor_detail',
   'interior_floor',
-  'interior_wall',
 ] as const;
 
+const TILESET_COLS: Record<(typeof TILESET_KEYS)[number], number> = {
+  floor: 22,
+  water: 28,
+  nature: 16,
+  house: 33,
+  elements: 16,
+  floor_detail: 16,
+  interior_floor: 22,
+};
+
 const MOVE_SPEED_PX = 96; // 6 tiles/sec at 16px per tile
+const DEPTH_Y_BASE = 100; // All Y-sorted world objects & avatars live above floor/zone layers
 
 // Ninja Adventure SpriteSheet layout: 4 columns (down=0, up=1, left=2, right=3), 4 walk rows (0..3)
 const DIR_COL: Record<Direction, number> = {
@@ -49,6 +59,11 @@ const DIR_COL: Record<Direction, number> = {
   left: 2,
   right: 3,
 };
+
+interface TiledPropProperty {
+  name: string;
+  value: string | number;
+}
 
 export class WorldScene extends Phaser.Scene {
   private callbacks: WorldSceneCallbacks;
@@ -78,7 +93,10 @@ export class WorldScene extends Phaser.Scene {
   preload() {
     this.load.tilemapTiledJSON('coastal-town', '/assets/maps/coastal-town.json');
     for (const key of TILESET_KEYS) {
-      this.load.image(key, `/assets/tilesets/${key}.png`);
+      this.load.spritesheet(key, `/assets/tilesets/${key}.png`, {
+        frameWidth: TILE_SIZE,
+        frameHeight: TILE_SIZE,
+      });
     }
     for (const avatar of AVATAR_ROSTER) {
       this.load.spritesheet(`avatar-${avatar.id}`, `/assets/avatars/${avatar.id}.png`, {
@@ -101,22 +119,48 @@ export class WorldScene extends Phaser.Scene {
 
     map.createLayer('ground', tilesets, 0, 0)?.setDepth(0);
     map.createLayer('decor', tilesets, 0, 0)?.setDepth(2);
-    map.createLayer('walls', tilesets, 0, 0)?.setDepth(5);
-    map.createLayer('furniture', tilesets, 0, 0)?.setDepth(6);
-    map.createLayer('canopy', tilesets, 0, 0)?.setDepth(20);
 
     this.collisionLayer = map.createLayer('collision', tilesets, 0, 0);
     this.collisionLayer?.setVisible(false);
 
-    // Subtle zone boundary overlays
-    this.zoneGraphics = this.add.graphics().setDepth(3);
+    // Subtle zone boundary overlays (flat on ground, always below props & avatars)
+    this.zoneGraphics = this.add.graphics().setDepth(5);
     this.drawZoneOverlays(null);
 
-    // Gentle glowing beacons above interactive stations
+    // Spawn all 3D / multi-tile props as Y-sorted Phaser Containers so avatars walk
+    // smoothly in front of or behind trees, cottages, walls, and tables with zero glitches!
+    const propLayer = map.getObjectLayer('props');
+    if (propLayer) {
+      for (const obj of propLayer.objects) {
+        const props = (obj.properties ?? []) as TiledPropProperty[];
+        const sheet = props.find((p) => p.name === 'sheet')?.value as (typeof TILESET_KEYS)[number] | undefined;
+        const sortY = Number(props.find((p) => p.name === 'sortY')?.value ?? (obj.y ?? 0) + (obj.height ?? TILE_SIZE));
+        const cellsRaw = props.find((p) => p.name === 'cells')?.value as string | undefined;
+        if (!sheet || !cellsRaw) continue;
+
+        const cells = JSON.parse(cellsRaw) as (readonly [number, number] | null)[][];
+        const cols = TILESET_COLS[sheet];
+        const container = this.add.container(obj.x ?? 0, obj.y ?? 0);
+        container.setDepth(DEPTH_Y_BASE + sortY);
+
+        for (let dr = 0; dr < cells.length; dr++) {
+          for (let dc = 0; dc < cells[dr].length; dc++) {
+            const cell = cells[dr][dc];
+            if (!cell) continue;
+            const [sc, sr] = cell;
+            const frame = sr * cols + sc;
+            const tileImg = this.add.image(dc * TILE_SIZE, dr * TILE_SIZE, sheet, frame).setOrigin(0, 0);
+            container.add(tileImg);
+          }
+        }
+      }
+    }
+
+    // Gentle glowing beacons above interactive stations (always above world props)
     for (const item of MAP_INTERACTABLES) {
       const cx = (item.tileX + 0.5) * TILE_SIZE;
-      const cy = (item.tileY + 0.5) * TILE_SIZE - 10;
-      const dot = this.add.circle(cx, cy, 2.2, 0xfef08a, 0.9).setDepth(18);
+      const cy = (item.tileY + 0.5) * TILE_SIZE - 11;
+      const dot = this.add.circle(cx, cy, 2.2, 0xfef08a, 0.92).setDepth(DEPTH_Y_BASE + MAP_HEIGHT_TILES * TILE_SIZE + 50);
       this.tweens.add({
         targets: dot,
         y: cy - 2,
@@ -130,12 +174,12 @@ export class WorldScene extends Phaser.Scene {
 
     // Warm subtle campfire flicker in Sakura Park (tile 11, 11)
     const fireGlow = this.add
-      .circle((11 + 0.5) * TILE_SIZE, (11 + 0.5) * TILE_SIZE, 16, 0xfb923c, 0.18)
-      .setDepth(4);
+      .circle((11 + 0.5) * TILE_SIZE, (11 + 0.5) * TILE_SIZE, 16, 0xfb923c, 0.2)
+      .setDepth(6);
     this.tweens.add({
       targets: fireGlow,
       scale: 1.18,
-      alpha: 0.28,
+      alpha: 0.3,
       duration: 650,
       yoyo: true,
       repeat: -1,
@@ -149,10 +193,10 @@ export class WorldScene extends Phaser.Scene {
 
     const startX = (25 + 0.5) * TILE_SIZE;
     const startY = (21 + 0.5) * TILE_SIZE;
-    this.playerShadow = this.add.ellipse(startX, startY + 6, 11, 5, 0x0f172a, 0.35).setDepth(9);
+    this.playerShadow = this.add.ellipse(startX, startY + 6, 11, 5, 0x0f172a, 0.32).setDepth(7);
     this.player = this.add
-      .sprite(startX, startY, `avatar-${this.avatarId}`, DIR_COL.down)
-      .setDepth(10);
+      .sprite(startX, startY, `avatar-${this.avatarId}`, DIR_COL.down);
+    this.syncPlayerDepth();
 
     // Camera setup with integer zoom
     const worldW = MAP_WIDTH_TILES * TILE_SIZE;
@@ -208,7 +252,7 @@ export class WorldScene extends Phaser.Scene {
         this.player.y = nextY;
       }
 
-      this.playerShadow.setPosition(this.player.x, this.player.y + 6);
+      this.syncPlayerDepth();
       this.player.anims.play(`${this.avatarId}-walk-${this.facing}`, true);
       this.emitHudState(false);
     } else {
@@ -222,7 +266,7 @@ export class WorldScene extends Phaser.Scene {
     const x = (tileX + 0.5) * TILE_SIZE;
     const y = (tileY + 0.5) * TILE_SIZE;
     this.player.setPosition(x, y);
-    this.playerShadow.setPosition(x, y + 6);
+    this.syncPlayerDepth();
     this.emitHudState(true);
   }
 
@@ -241,6 +285,12 @@ export class WorldScene extends Phaser.Scene {
     this.ghostWalk = !this.ghostWalk;
     this.player?.setAlpha(this.ghostWalk ? 0.65 : 1);
     this.emitHudState(true);
+  }
+
+  private syncPlayerDepth() {
+    this.playerShadow.setPosition(this.player.x, this.player.y + 6);
+    // Foot Y baseline for dynamic Y-sorting against all world props
+    this.player.setDepth(DEPTH_Y_BASE + Math.round(this.player.y + 7));
   }
 
   private canWalkAt(worldX: number, worldY: number): boolean {
@@ -274,7 +324,7 @@ export class WorldScene extends Phaser.Scene {
 
       this.zoneGraphics.fillStyle(color, isActive ? 0.14 : 0.04);
       this.zoneGraphics.fillRect(x, y, w, h);
-      this.zoneGraphics.lineStyle(isActive ? 1.5 : 1, color, isActive ? 0.85 : 0.3);
+      this.zoneGraphics.lineStyle(isActive ? 1.5 : 1, color, isActive ? 0.85 : 0.28);
       this.zoneGraphics.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     }
   }
