@@ -141,7 +141,8 @@ export class WorldScene extends Phaser.Scene {
         const cells = JSON.parse(cellsRaw) as (readonly [number, number] | null)[][];
         const cols = TILESET_COLS[sheet];
         const container = this.add.container(obj.x ?? 0, obj.y ?? 0);
-        container.setDepth(DEPTH_Y_BASE + sortY);
+        // Walkable seats (sortY < 0) always render below avatars so sitting never Z-glitches
+        container.setDepth(sortY < 0 ? 8 : DEPTH_Y_BASE + sortY);
 
         for (let dr = 0; dr < cells.length; dr++) {
           for (let dc = 0; dc < cells[dr].length; dc++) {

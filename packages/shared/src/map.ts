@@ -142,6 +142,15 @@ export const MAP_ZONES: MapZone[] = [
     description: 'Private audio circle around the park campfire',
   },
   {
+    id: 'zone-library',
+    name: 'Garden Library Lounge',
+    biome: 'plaza',
+    kind: 'private',
+    bounds: { x: 21, y: 3, width: 10, height: 7 },
+    accentColor: '#10b981',
+    description: 'Quiet coworking and reading pavilion north of the plaza',
+  },
+  {
     id: 'zone-podium',
     name: 'Conference Stage Podium',
     biome: 'studio',

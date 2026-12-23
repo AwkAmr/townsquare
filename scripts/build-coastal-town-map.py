@@ -95,11 +95,11 @@ def build_map() -> dict:
         sort_y_offset_px: int = 0,
         offset_x_px: int = 0,
         offset_y_px: int = 0,
+        under_player: bool = False,
     ) -> None:
         """
-        Emit a multi-tile Y-sorted prop anchored at top-left (tile_x, tile_y).
-        `cells` is a 2D list [row][col] of (sheetCol, sheetRow) or None.
-        `solid_cells` is a list of relative (dx, dy) offsets to mark collidable.
+        Emit a multi-tile prop anchored at top-left (tile_x, tile_y).
+        Walkable seats set under_player=True so avatars always sit cleanly on top of them.
         """
         nonlocal next_obj_id
         rows = len(cells)
@@ -108,8 +108,7 @@ def build_map() -> dict:
             for dx, dy in solid_cells:
                 collision.set(tile_x + dx, tile_y + dy, 1)
 
-        # Baseline Y for Y-sorting = bottom edge of the prop sprite
-        sort_y = (tile_y + rows) * TILE + offset_y_px + sort_y_offset_px
+        sort_y = -1 if under_player else (tile_y + rows) * TILE + offset_y_px + sort_y_offset_px
         props.append(
             {
                 "id": next_obj_id,
@@ -190,10 +189,10 @@ def build_map() -> dict:
 
         if with_benches:
             # Dead-center the 2-tile bench under either 2-tile (ox=0) or 3-tile (ox=8px) tables,
-            # with an equal clean breathing gap above and below the table.
+            # rendered cleanly under avatars (under_player=True) so sitting never Z-glitches.
             ox = ((width - 2) * TILE) // 2
-            add_prop("bench-top", "house", tx, ty - 1, [[(31, 19), (32, 19)]], solid_cells=None, offset_x_px=ox, offset_y_px=-1, sort_y_offset_px=-4)
-            add_prop("bench-bot", "house", tx, ty + 1, [[(31, 19), (32, 19)]], solid_cells=None, offset_x_px=ox, offset_y_px=1, sort_y_offset_px=-4)
+            add_prop("bench-top", "house", tx, ty - 1, [[(31, 19), (32, 19)]], solid_cells=None, offset_x_px=ox, offset_y_px=-1, under_player=True)
+            add_prop("bench-bot", "house", tx, ty + 1, [[(31, 19), (32, 19)]], solid_cells=None, offset_x_px=ox, offset_y_px=1, under_player=True)
 
     def place_outdoor_walls(
         x: int,
@@ -263,17 +262,41 @@ def build_map() -> dict:
     decor.set(47, 27, tid("water", 11, 1))
 
     # ============================================================
-    # 3. CONNECTING BORDERED DIRT TRAILS & STONE WALKWAYS
+    # 3. CONNECTING SEAMLESS DIRT TRAILS & SYMMETRICAL STONE WALKWAYS
     # ============================================================
-    ground.box_3x3(10, 13, 3, 11, "floor", 0, 7)
-    ground.box_3x3(12, 17, 7, 3, "floor", 0, 7)
-    ground.box_3x3(23, 10, 5, 16, "interior_floor", 0, 12)
+    # Build a unified dirt mask (Campfire Grove + vertical trail + horizontal connector to Plaza)
+    # so the T-junction blends seamlessly with zero overlapping seam edges!
+    dirt_mask: set[tuple[int, int]] = set()
+    for y in range(8, 14):
+        for x in range(8, 15):
+            dirt_mask.add((x, y))
+    for y in range(13, 24):
+        for x in range(10, 13):
+            dirt_mask.add((x, y))
+    for y in range(18, 21):
+        for x in range(10, 19):
+            dirt_mask.add((x, y))
+
+    for x, y in dirt_mask:
+        n = (x, y - 1) in dirt_mask
+        s = (x, y + 1) in dirt_mask
+        w_n = (x - 1, y) in dirt_mask
+        e_n = (x + 1, y) in dirt_mask
+        # Pick clean 9-slice edge or center tile from floor.png (cols 0..2, rows 7..9)
+        c = 1 if (w_n and e_n) else (0 if not w_n else 2)
+        r = 8 if (n and s) else (7 if not n else 9)
+        ground.set(x, y, tid("floor", c, r))
+        decor.set(x, y, 0)
+
+    # Symmetrical North & South cobblestone walkways dead-centered on Town Plaza (x: 24..27)
+    ground.box_3x3(24, 10, 4, 17, "interior_floor", 0, 12)
+    # East cobblestone walkway from Plaza to Conference Hall & Beach
     ground.box_3x3(33, 18, 11, 4, "interior_floor", 0, 12)
-    for y in range(10, 26):
-        for x in range(23, 28):
+    for y in range(10, 27):
+        for x in range(24, 28):
             decor.set(x, y, 0)
-    for y in range(17, 24):
-        for x in range(10, 44):
+    for y in range(18, 22):
+        for x in range(33, 44):
             decor.set(x, y, 0)
 
     # ============================================================
@@ -293,11 +316,11 @@ def build_map() -> dict:
     add_prop("notice-board", "elements", 25, 15, [[(1, 2)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
     add_prop("signpost", "elements", 26, 15, [[(0, 2)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
 
-    # Complete 2-tile wooden Plaza benches (ZERO half-benches!)
-    add_prop("plaza-bench-nw", "house", 20, 16, [[(31, 19), (32, 19)]], solid_cells=None, sort_y_offset_px=-4)
-    add_prop("plaza-bench-ne", "house", 30, 16, [[(31, 19), (32, 19)]], solid_cells=None, sort_y_offset_px=-4)
-    add_prop("plaza-bench-sw", "house", 20, 22, [[(31, 19), (32, 19)]], solid_cells=None, sort_y_offset_px=-4)
-    add_prop("plaza-bench-se", "house", 30, 22, [[(31, 19), (32, 19)]], solid_cells=None, sort_y_offset_px=-4)
+    # Complete 2-tile wooden Plaza benches (under_player=True so sitting never Z-glitches)
+    add_prop("plaza-bench-nw", "house", 20, 16, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
+    add_prop("plaza-bench-ne", "house", 30, 16, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
+    add_prop("plaza-bench-sw", "house", 20, 22, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
+    add_prop("plaza-bench-se", "house", 30, 22, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
 
     for lx, ly in [(19, 15), (32, 15), (19, 23), (32, 23)]:
         place_lantern(lx, ly)
@@ -315,15 +338,11 @@ def build_map() -> dict:
     decor.set(3, 3, tid("water", 11, 3))
     decor.set(5, 4, tid("water", 11, 4))
 
-    # Campfire Grove Private Zone (bounds: x 8..14, y 8..13)
-    ground.box_3x3(8, 8, 7, 6, "floor", 0, 7)
-    for y in range(8, 14):
-        for x in range(8, 15):
-            decor.set(x, y, 0)
+    # Campfire Grove Private Zone (bounds: x 8..14, y 8..13 - dirt already autotiled above)
     add_prop("campfire", "elements", 11, 11, [[(4, 1)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
-    # Symmetrical tree-stump seats around the campfire
+    # Symmetrical tree-stump seats around the campfire (under_player=True so sitting never glitches)
     for sx, sy in [(9, 11), (13, 11), (11, 9), (11, 13)]:
-        add_prop("stump-seat", "nature", sx, sy, [[(4, 8)]], solid_cells=None, sort_y_offset_px=-4)
+        add_prop("stump-seat", "nature", sx, sy, [[(4, 8)]], solid_cells=None, under_player=True)
     add_prop("firewood", "nature", 13, 9, [[(5, 8)]], solid_cells=[(0, 0)], sort_y_offset_px=-2)
 
     # Lush Sakura, Emerald & Autumn 3x3 trees framing the park
@@ -341,11 +360,29 @@ def build_map() -> dict:
     ]:
         decor.set(fx, fy, tid("nature", fc, 11))
 
-    # Scenic village cottages along the northern ridge
-    place_cottage(20, 2, 0)
-    place_cottage(26, 2, 12)
-    place_big_tree(25, 8, "sakura")
-    place_med_tree(30, 7, "green")
+    # ============================================================
+    # 5B. GARDEN LIBRARY & COWORKING PAVILION (North-Center: x 20..31, y 2..10)
+    #     Replaces decorative-only houses; directly connected by the centered North walkway!
+    # ============================================================
+    ground.box_3x3(20, 2, 12, 9, "interior_floor", 0, 6)  # warm timber study floor
+    for y in range(2, 11):
+        for x in range(20, 32):
+            decor.set(x, y, 0)
+    library_openings = [(x, 10) for x in range(24, 28)]  # wide symmetrical entrance aligned with North path
+    place_outdoor_walls(20, 2, 12, 9, "timber", library_openings)
+    # Cozy quiet reading rug (Private Zone: x 21..30, y 3..9)
+    decor.box_3x3(22, 4, 8, 5, "interior_floor", 11, 0)
+    # Center study/coworking table + symmetrical benches
+    place_table_and_benches(24, 6, width=4, with_benches=True)
+    # Wall bookshelves, plants & warm lanterns
+    place_bookshelf(22, 3, wide=True)
+    place_bookshelf(28, 3, wide=True)
+    place_plant(21, 9)
+    place_plant(30, 9)
+    place_lantern(23, 11)
+    place_lantern(28, 11)
+    # Framing sakura tree cleanly to the left of the pavilion (never blocking the path!)
+    place_big_tree(18, 6, "sakura")
 
     # ============================================================
     # 6. THE CONFERENCE HALL & STUDIO (NE: x 33..50, y 2..18)
@@ -367,8 +404,8 @@ def build_map() -> dict:
 
     # Whiteboard / Sketch station at (40..42, 8) + audience benches
     add_prop("studio-board", "elements", 40, 8, [[(11, 1), (12, 1), (13, 1)]], solid_cells=[(0, 0), (1, 0), (2, 0)], sort_y_offset_px=-2)
-    add_prop("aud-bench-l", "house", 38, 10, [[(31, 19), (32, 19)]], solid_cells=None, sort_y_offset_px=-4)
-    add_prop("aud-bench-r", "house", 43, 10, [[(31, 19), (32, 19)]], solid_cells=None, sort_y_offset_px=-4)
+    add_prop("aud-bench-l", "house", 38, 10, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
+    add_prop("aud-bench-r", "house", 43, 10, [[(31, 19), (32, 19)]], solid_cells=None, under_player=True)
 
     # Breakout Room A (Private Zone: x 34..39, y 12..16)
     decor.box_3x3(34, 12, 6, 5, "interior_floor", 11, 6)
@@ -431,7 +468,7 @@ def build_map() -> dict:
             decor.set(x, y, 0)
 
     arcade_openings = (
-        [(x, 26) for x in range(26, 30)]  # wide North entrance from Plaza
+        [(x, 26) for x in range(24, 28)]  # wide symmetrical North entrance aligned with Plaza path
         + [(22, y) for y in range(29, 33)]  # West opening to Cafe Patio
         + [(33, y) for y in range(29, 33)]  # East opening to Beach & Pier
     )
