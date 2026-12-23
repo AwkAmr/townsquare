@@ -282,9 +282,27 @@ def build_map() -> dict:
         s = (x, y + 1) in dirt_mask
         w_n = (x - 1, y) in dirt_mask
         e_n = (x + 1, y) in dirt_mask
-        # Pick clean 9-slice edge or center tile from floor.png (cols 0..2, rows 7..9)
-        c = 1 if (w_n and e_n) else (0 if not w_n else 2)
-        r = 8 if (n and s) else (7 if not n else 9)
+
+        if n and s and w_n and e_n:
+            # Check diagonal neighbors for concave inner-corner grass tufts (cols 5..6, rows 8..9)
+            ne = (x + 1, y - 1) in dirt_mask
+            nw = (x - 1, y - 1) in dirt_mask
+            se = (x + 1, y + 1) in dirt_mask
+            sw = (x - 1, y + 1) in dirt_mask
+            if not ne:
+                c, r = 5, 9
+            elif not nw:
+                c, r = 6, 9
+            elif not se:
+                c, r = 5, 8
+            elif not sw:
+                c, r = 6, 8
+            else:
+                c, r = 1, 8
+        else:
+            c = 1 if (w_n and e_n) else (0 if not w_n else 2)
+            r = 8 if (n and s) else (7 if not n else 9)
+
         ground.set(x, y, tid("floor", c, r))
         decor.set(x, y, 0)
 
